@@ -1,0 +1,2723 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>REKAPAN LION PARCEL - Sistem Manajemen Logistik & COD</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons & FontAwesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js untuk Grafik Statistik -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- SheetJS (XLSX) untuk Import & Export Excel/CSV -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- HTML5-QRCode untuk Scan Barcode / QR Resi -->
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+
+    <style>
+        :root {
+            --lp-red: #D91B24;
+            --lp-red-dark: #A81219;
+            --lp-red-light: #FFF0F1;
+            --lp-black: #141414;
+            --lp-dark-gray: #222222;
+            --lp-white: #FFFFFF;
+            --lp-bg: #F4F6F9;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--lp-bg);
+            color: var(--lp-black);
+            overflow-x: hidden;
+        }
+
+        /* Login Screen */
+        #login-screen {
+            min-height: 100vh;
+            background: linear-gradient(135deg, var(--lp-black) 0%, #2b090b 50%, var(--lp-red-dark) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .login-card {
+            background: var(--lp-white);
+            border-radius: 16px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            max-width: 440px;
+            width: 100%;
+            border-top: 6px solid var(--lp-red);
+        }
+
+        /* Sidebar Navigation */
+        #sidebar {
+            width: 270px;
+            min-height: 100vh;
+            background: var(--lp-black);
+            color: var(--lp-white);
+            transition: all 0.3s ease;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1040;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #sidebar.collapsed {
+            margin-left: -270px;
+        }
+
+        .sidebar-header {
+            background: var(--lp-red);
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .sidebar-menu {
+            padding: 15px 10px;
+            flex-grow: 1;
+            overflow-y: auto;
+        }
+
+        .nav-item-lp {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            color: #CCCCCC;
+            text-decoration: none;
+            border-radius: 10px;
+            margin-bottom: 5px;
+            font-weight: 500;
+            font-size: 0.92rem;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .nav-item-lp i {
+            width: 24px;
+            font-size: 1.05rem;
+            margin-right: 10px;
+        }
+
+        .nav-item-lp:hover {
+            background: rgba(217, 27, 36, 0.2);
+            color: var(--lp-white);
+        }
+
+        .nav-item-lp.active {
+            background: var(--lp-red);
+            color: var(--lp-white);
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(217, 27, 36, 0.4);
+        }
+
+        /* Main Content Area */
+        #main-wrapper {
+            margin-left: 270px;
+            transition: all 0.3s ease;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #main-wrapper.expanded {
+            margin-left: 0;
+        }
+
+        .topbar {
+            background: var(--lp-white);
+            border-bottom: 1px solid #E5E7EB;
+            padding: 14px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 1020;
+        }
+
+        /* Stat Cards */
+        .stat-card {
+            background: var(--lp-white);
+            border-radius: 14px;
+            padding: 18px;
+            border: 1px solid #EAECEF;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+            transition: transform 0.2s;
+            height: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: var(--lp-red);
+        }
+
+        .stat-card.dark-accent::before { background: var(--lp-black); }
+        .stat-card.success-accent::before { background: #198754; }
+        .stat-card.warning-accent::before { background: #FFC107; }
+        .stat-card.info-accent::before { background: #0DCAF0; }
+
+        .stat-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+
+        /* Custom Buttons & Badges */
+        .btn-lp-red {
+            background-color: var(--lp-red);
+            border-color: var(--lp-red);
+            color: #fff;
+            font-weight: 600;
+        }
+        .btn-lp-red:hover {
+            background-color: var(--lp-red-dark);
+            border-color: var(--lp-red-dark);
+            color: #fff;
+        }
+
+        .btn-lp-black {
+            background-color: var(--lp-black);
+            border-color: var(--lp-black);
+            color: #fff;
+            font-weight: 600;
+        }
+        .btn-lp-black:hover {
+            background-color: #333;
+            color: #fff;
+        }
+
+        .card-panel {
+            background: var(--lp-white);
+            border-radius: 14px;
+            border: 1px solid #EAECEF;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .table thead th {
+            background-color: var(--lp-black);
+            color: var(--lp-white);
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            border: none;
+            white-space: nowrap;
+        }
+
+        .table tbody td {
+            vertical-align: middle;
+            font-size: 0.9rem;
+        }
+
+        .badge-kategori-kurir { background: #141414; color: #fff; }
+        .badge-kategori-kota { background: #D91B24; color: #fff; }
+        .badge-kategori-terusan { background: #6c757d; color: #fff; }
+
+        /* Toast Notification */
+        #toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 9999;
+        }
+
+        /* Print Styles */
+        @media print {
+            #sidebar, .topbar, .no-print {
+                display: none !important;
+            }
+            #main-wrapper {
+                margin-left: 0 !important;
+            }
+            .card-panel {
+                box-shadow: none !important;
+                border: 1px solid #ccc !important;
+            }
+            body {
+                background: #fff !important;
+            }
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 991.98px) {
+            #sidebar {
+                margin-left: -270px;
+            }
+            #sidebar.mobile-open {
+                margin-left: 0;
+            }
+            #main-wrapper {
+                margin-left: 0;
+            }
+            .sidebar-backdrop {
+                position: fixed;
+                inset: 0;
+                background: rgba(0,0,0,0.5);
+                z-index: 1035;
+                display: none;
+            }
+            .sidebar-backdrop.show {
+                display: block;
+            }
+        }
+
+        pre.code-box {
+            background: #1a1a1a;
+            color: #f8f9fa;
+            padding: 16px;
+            border-radius: 10px;
+            max-height: 360px;
+            overflow-y: auto;
+            font-size: 0.82rem;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ==================== HALAMAN LOGIN ==================== -->
+    <div id="login-screen">
+        <div class="login-card">
+            <div class="p-4 text-center bg-dark text-white">
+                <div class="d-inline-flex align-items-center justify-content-center bg-danger rounded-circle mb-2" style="width: 56px; height: 56px;">
+                    <i class="fas fa-shipping-fast fa-lg text-white"></i>
+                </div>
+                <h4 class="fw-bold mb-0 tracking-tight">REKAPAN LION PARCEL</h4>
+                <small class="text-secondary">Sistem Manajemen Barang Masuk, Pengiriman & COD</small>
+            </div>
+            <div class="p-4">
+                <div id="login-alert" class="alert alert-danger d-none py-2 small"></div>
+                <form id="form-login">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Username</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light"><i class="fas fa-user text-danger"></i></span>
+                            <input type="text" id="login-username" class="form-control" placeholder="Masukkan username..." value="admin" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Password</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light"><i class="fas fa-lock text-danger"></i></span>
+                            <input type="password" id="login-password" class="form-control" placeholder="Masukkan password..." value="admin123" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-lp-red w-100 py-2 mb-3">
+                        <i class="fas fa-sign-in-alt me-2"></i>MASUK KE SISTEM
+                    </button>
+                </form>
+
+                <div class="bg-light p-3 rounded-3 border small">
+                    <div class="fw-bold text-dark mb-1"><i class="fas fa-key text-danger me-1"></i> Akun Demo Multi-Role (Klik untuk isi):</div>
+                    <div class="d-flex flex-wrap gap-1 mt-2">
+                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="fillLogin('direktur','direktur123')">Direktur</button>
+                        <button type="button" class="btn btn-sm btn-outline-dark" onclick="fillLogin('admin','admin123')">Admin</button>
+                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="fillLogin('kurir','kurir123')">Kurir</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== APLIKASI UTAMA ==================== -->
+    <div id="app-container" class="d-none">
+        <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="toggleSidebar()"></div>
+
+        <!-- SIDEBAR -->
+        <aside id="sidebar">
+            <div class="sidebar-header">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fas fa-box-open fa-lg text-white"></i>
+                    <div>
+                        <div class="fw-bold lh-1" style="font-size: 0.95rem;">LION PARCEL</div>
+                        <small style="font-size: 0.72rem; opacity: 0.9;">REKAPAN & MONITORING</small>
+                    </div>
+                </div>
+                <button class="btn btn-sm text-white d-lg-none" onclick="toggleSidebar()"><i class="fas fa-times"></i></button>
+            </div>
+
+            <div class="p-3 border-bottom border-secondary border-opacity-25 bg-dark bg-opacity-50">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="bg-danger text-white rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width: 38px; height: 38px;" id="user-avatar">A</div>
+                    <div class="overflow-hidden">
+                        <div class="fw-semibold text-truncate small" id="user-display-name">Administrator</div>
+                        <span class="badge bg-danger" style="font-size: 0.68rem;" id="user-display-role">ADMIN</span>
+                    </div>
+                </div>
+            </div>
+
+            <nav class="sidebar-menu" id="sidebar-nav">
+                <a class="nav-item-lp active" data-page="dashboard" onclick="navigate('dashboard')">
+                    <i class="fas fa-chart-pie"></i> Dashboard Utama
+                </a>
+                <a class="nav-item-lp" data-page="barang-masuk" data-roles="ADMIN,KURIR" onclick="navigate('barang-masuk')">
+                    <i class="fas fa-dolly-flatbed"></i> Barang Masuk
+                </a>
+                <a class="nav-item-lp" data-page="pengiriman" data-roles="ADMIN,KURIR" onclick="navigate('pengiriman')">
+                    <i class="fas fa-truck-loading"></i> Status Pengiriman
+                </a>
+                <a class="nav-item-lp" data-page="cod-dfod" data-roles="ADMIN,DIREKTUR" onclick="navigate('cod-dfod')">
+                    <i class="fas fa-hand-holding-usd"></i> Rekapan COD & DFOD
+                </a>
+                <a class="nav-item-lp" data-page="pembayaran" data-roles="ADMIN" onclick="navigate('pembayaran')">
+                    <i class="fas fa-cash-register"></i> Pembayaran COD/DFOD
+                </a>
+                <a class="nav-item-lp" data-page="laporan" data-roles="DIREKTUR,ADMIN" onclick="navigate('laporan')">
+                    <i class="fas fa-file-invoice"></i> Laporan & Cetak
+                </a>
+                <a class="nav-item-lp" data-page="master-data" data-roles="ADMIN" onclick="navigate('master-data')">
+                    <i class="fas fa-users-cog"></i> Kurir, Wilayah & User
+                </a>
+                <a class="nav-item-lp" data-page="xampp-setup" data-roles="ADMIN" onclick="navigate('xampp-setup')">
+                    <i class="fas fa-database"></i> SQL, PHP & Panduan XAMPP
+                </a>
+            </nav>
+
+            <div class="p-3 border-top border-secondary border-opacity-25">
+                <button onclick="logout()" class="btn btn-outline-danger w-100 btn-sm fw-semibold">
+                    <i class="fas fa-sign-out-alt me-1"></i> Keluar Aplikasi
+                </button>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <div id="main-wrapper">
+            <!-- TOPBAR -->
+            <header class="topbar">
+                <div class="d-flex align-items-center gap-3">
+                    <button class="btn btn-light border" onclick="toggleSidebar()">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <div>
+                        <h5 class="mb-0 fw-bold" id="page-title">Dashboard Utama</h5>
+                        <small class="text-muted d-none d-sm-inline" id="current-date-display"></small>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <!-- Tombol Lonceng Notifikasi Pengingat -->
+                    <div class="dropdown">
+                        <button class="btn btn-light border position-relative" type="button" id="btn-notif-bell" data-bs-toggle="dropdown" aria-expanded="false" title="Notifikasi Pengingat">
+                            <i class="fas fa-bell text-danger"></i>
+                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none" id="notif-badge-count">0</span>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end shadow-lg p-0 border-0" style="width: 340px; max-width: 92vw; border-radius: 12px; overflow: hidden;">
+                            <div class="bg-dark text-white px-3 py-2 d-flex justify-content-between align-items-center">
+                                <span class="fw-bold small"><i class="fas fa-bell text-danger me-1"></i> Pengingat Sistem</span>
+                                <span class="badge bg-danger" id="notif-header-total">0 Peringatan</span>
+                            </div>
+                            <div id="notif-dropdown-list" style="max-height: 330px; overflow-y: auto;" class="p-2 bg-white">
+                                <div class="text-center text-muted small py-3">Tidak ada pengingat tertunda.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 d-none d-md-inline-block">
+                        <i class="fas fa-circle fa-xs me-1"></i> Sistem Aktif & Terkoneksi
+                    </span>
+                </div>
+            </header>
+
+            <!-- DYNAMIC CONTENT PAGES -->
+            <main class="p-3 p-md-4 flex-grow-1">
+
+                <!-- ==================== 1. DASHBOARD UTAMA ==================== -->
+                <section id="page-dashboard" class="app-section">
+                    <!-- Banner Notifikasi Pengingat Otomatis (COD/DFOD & Belum Terkirim) -->
+                    <div id="dashboard-reminder-alerts" class="mb-3"></div>
+
+                    <!-- Row 1: Statistik Barang Masuk -->
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="fw-bold text-uppercase text-muted small mb-0"><i class="fas fa-boxes text-danger me-1"></i> Ringkasan Barang Masuk & Pengiriman</h6>
+                        <button class="btn btn-sm btn-outline-dark no-print" onclick="refreshAllViews()"><i class="fas fa-sync-alt me-1"></i> Refresh Data</button>
+                    </div>
+                    <div class="row g-3 mb-4">
+                        <div class="col-6 col-md-4 col-xl-2">
+                            <div class="stat-card">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <div class="text-muted small fw-semibold">Masuk Hari Ini</div>
+                                        <h3 class="fw-bold mb-0 mt-1" id="stat-masuk-hari-ini">0</h3>
+                                    </div>
+                                    <div class="stat-icon bg-danger bg-opacity-10 text-danger"><i class="fas fa-calendar-day"></i></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-2">
+                            <div class="stat-card dark-accent">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <div class="text-muted small fw-semibold">Kurir Scan</div>
+                                        <h3 class="fw-bold mb-0 mt-1" id="stat-kurir-scan">0</h3>
+                                    </div>
+                                    <div class="stat-icon bg-dark bg-opacity-10 text-dark"><i class="fas fa-barcode"></i></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-2">
+                            <div class="stat-card">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <div class="text-muted small fw-semibold">Masuk Kota</div>
+                                        <h3 class="fw-bold mb-0 mt-1" id="stat-kota">0</h3>
+                                    </div>
+                                    <div class="stat-icon bg-danger bg-opacity-10 text-danger"><i class="fas fa-city"></i></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-2">
+                            <div class="stat-card info-accent">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <div class="text-muted small fw-semibold">Masuk Terusan</div>
+                                        <h3 class="fw-bold mb-0 mt-1" id="stat-terusan">0</h3>
+                                    </div>
+                                    <div class="stat-icon bg-info bg-opacity-10 text-info"><i class="fas fa-route"></i></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-2">
+                            <div class="stat-card success-accent">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <div class="text-muted small fw-semibold">Sudah Terkirim</div>
+                                        <h3 class="fw-bold text-success mb-0 mt-1" id="stat-terkirim">0</h3>
+                                    </div>
+                                    <div class="stat-icon bg-success bg-opacity-10 text-success"><i class="fas fa-check-circle"></i></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-2">
+                            <div class="stat-card warning-accent">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <div class="text-muted small fw-semibold">Belum Terkirim</div>
+                                        <h3 class="fw-bold text-warning mb-0 mt-1" id="stat-belum-terkirim">0</h3>
+                                    </div>
+                                    <div class="stat-icon bg-warning bg-opacity-10 text-warning"><i class="fas fa-clock"></i></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Row 2: Statistik Keuangan COD, DFOD & Pembayaran -->
+                    <h6 class="fw-bold text-uppercase text-muted small mb-2"><i class="fas fa-wallet text-danger me-1"></i> Ringkasan COD, DFOD & Setoran Pembayaran</h6>
+                    <div class="row g-3 mb-4">
+                        <div class="col-12 col-sm-6 col-xl">
+                            <div class="stat-card">
+                                <div class="text-muted small fw-semibold">Total Transaksi COD</div>
+                                <h4 class="fw-bold text-danger mb-0 mt-1" id="stat-total-cod">Rp 0</h4>
+                                <small class="text-muted" id="stat-count-cod">0 Resi COD</small>
+                            </div>
+                        </div>
+                        <div class="col-12 col-sm-6 col-xl">
+                            <div class="stat-card dark-accent">
+                                <div class="text-muted small fw-semibold">Total Transaksi DFOD</div>
+                                <h4 class="fw-bold text-dark mb-0 mt-1" id="stat-total-dfod">Rp 0</h4>
+                                <small class="text-muted" id="stat-count-dfod">0 Resi DFOD</small>
+                            </div>
+                        </div>
+                        <div class="col-12 col-sm-4 col-xl">
+                            <div class="stat-card success-accent">
+                                <div class="text-muted small fw-semibold">Pembayaran CASH</div>
+                                <h4 class="fw-bold text-success mb-0 mt-1" id="stat-bayar-cash">Rp 0</h4>
+                                <small class="text-muted">Tunai di Kasir</small>
+                            </div>
+                        </div>
+                        <div class="col-12 col-sm-4 col-xl">
+                            <div class="stat-card info-accent">
+                                <div class="text-muted small fw-semibold">Pembayaran TRANSFER</div>
+                                <h4 class="fw-bold text-primary mb-0 mt-1" id="stat-bayar-transfer">Rp 0</h4>
+                                <small class="text-muted">Via Rekening / QRIS</small>
+                            </div>
+                        </div>
+                        <div class="col-12 col-sm-4 col-xl">
+                            <div class="stat-card warning-accent">
+                                <div class="text-muted small fw-semibold">Pembayaran STOR</div>
+                                <h4 class="fw-bold text-dark mb-0 mt-1" id="stat-bayar-stor">Rp 0</h4>
+                                <small class="text-muted">Setoran Kurir/Pusat</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Row 3: Grafik Statistik Harian, Mingguan, Bulanan -->
+                    <div class="row g-3">
+                        <div class="col-lg-8">
+                            <div class="card-panel h-100">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                                    <div>
+                                        <h6 class="fw-bold mb-0">Grafik Statistik Barang Masuk & Pengiriman</h6>
+                                        <small class="text-muted">Perbandingan barang masuk vs paket terkirim</small>
+                                    </div>
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <button type="button" class="btn btn-lp-red active" id="btn-chart-harian" onclick="updateChartMode('harian')">Harian</button>
+                                        <button type="button" class="btn btn-outline-dark" id="btn-chart-mingguan" onclick="updateChartMode('mingguan')">Mingguan</button>
+                                        <button type="button" class="btn btn-outline-dark" id="btn-chart-bulanan" onclick="updateChartMode('bulanan')">Bulanan</button>
+                                    </div>
+                                </div>
+                                <div style="height: 290px;">
+                                    <canvas id="mainStatsChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg-4">
+                            <div class="card-panel h-100">
+                                <h6 class="fw-bold mb-1">Proporsi Kategori Barang</h6>
+                                <small class="text-muted d-block mb-3">Kurir Scan, Kota & Terusan</small>
+                                <div style="height: 240px;" class="d-flex align-items-center justify-content-center">
+                                    <canvas id="categoryDoughnutChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== 2. MENU BARANG MASUK ==================== -->
+                <section id="page-barang-masuk" class="app-section d-none">
+                    <div class="card-panel">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                            <div>
+                                <h5 class="fw-bold mb-0">Input & Data Barang Masuk</h5>
+                                <small class="text-muted">Catat resi baru, scan barcode/QR, atau import dari Excel</small>
+                            </div>
+                            <div class="d-flex flex-wrap gap-2">
+                                <button class="btn btn-lp-black btn-sm" onclick="openBarcodeScanner('bm-resi')">
+                                    <i class="fas fa-qrcode me-1"></i> Scan Barcode / QR
+                                </button>
+                                <label class="btn btn-success btn-sm mb-0">
+                                    <i class="fas fa-file-excel me-1"></i> Import Excel (.xlsx/.csv)
+                                    <input type="file" id="import-excel-input" accept=".xlsx, .xls, .csv" class="d-none" onchange="handleImportExcel(event)">
+                                </label>
+                                <button class="btn btn-outline-secondary btn-sm" onclick="downloadTemplateExcel()">
+                                    <i class="fas fa-download me-1"></i> Template Excel
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Form Input Barang Masuk -->
+                        <form id="form-barang-masuk" class="bg-light p-3 rounded-3 border mb-4">
+                            <input type="hidden" id="bm-id">
+                            <div class="row g-3">
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-bold">Tanggal Masuk *</label>
+                                    <input type="date" id="bm-tanggal" class="form-control form-control-sm" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-bold">Nomor Resi / AWB *</label>
+                                    <div class="input-group input-group-sm">
+                                        <input type="text" id="bm-resi" class="form-control text-uppercase fw-bold" placeholder="LP123456789" required>
+                                        <button type="button" class="btn btn-dark" onclick="openBarcodeScanner('bm-resi')" title="Scan Kamera"><i class="fas fa-camera"></i></button>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-bold">Nama Penerima *</label>
+                                    <input type="text" id="bm-penerima" class="form-control form-control-sm" placeholder="Nama lengkap penerima" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-bold">Nomor HP Penerima *</label>
+                                    <input type="text" id="bm-hp" class="form-control form-control-sm" placeholder="0812xxxxxxxx" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-bold">Alamat Penerima *</label>
+                                    <input type="text" id="bm-alamat" class="form-control form-control-sm" placeholder="Jalan, Kelurahan, Kecamatan" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-bold">Nama Kurir *</label>
+                                    <select id="bm-kurir" class="form-select form-select-sm" required></select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-bold">Asal Barang *</label>
+                                    <input type="text" id="bm-asal" class="form-control form-control-sm" placeholder="Contoh: Jakarta / CGK" required>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label small fw-bold">Kategori Barang *</label>
+                                    <select id="bm-kategori" class="form-select form-select-sm" required>
+                                        <option value="Kurir Scan">1. Kurir Scan</option>
+                                        <option value="Kota">2. Kota</option>
+                                        <option value="Terusan">3. Terusan</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label small fw-bold">Jumlah (Kg) *</label>
+                                    <input type="number" id="bm-jumlah" class="form-control form-control-sm" value="1" min="0.1" step="0.1" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-bold">Jenis Layanan Tagihan</label>
+                                    <select id="bm-jenis-cod" class="form-select form-select-sm" onchange="toggleNominalCodInput()">
+                                        <option value="NON-COD">REGULER (Non-COD)</option>
+                                        <option value="COD">COD (Cash On Delivery)</option>
+                                        <option value="DFOD">DFOD (Delivery Fee On Delivery)</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3 d-none" id="wrap-bm-nilai-cod">
+                                    <label class="form-label small fw-bold text-danger">Nilai Tagihan COD/DFOD (Rp)</label>
+                                    <input type="number" id="bm-nilai-cod" class="form-control form-control-sm" placeholder="0" min="0">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold">Keterangan</label>
+                                    <input type="text" id="bm-keterangan" class="form-control form-control-sm" placeholder="Catatan tambahan (opsional)">
+                                </div>
+                                <div class="col-12 d-flex gap-2 justify-content-end">
+                                    <button type="button" class="btn btn-sm btn-secondary d-none" id="btn-cancel-edit-bm" onclick="resetFormBarangMasuk()">Batal Edit</button>
+                                    <button type="submit" class="btn btn-sm btn-lp-red px-4" id="btn-submit-bm">
+                                        <i class="fas fa-save me-1"></i> Simpan Barang Masuk
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+
+                        <!-- Filter & Pencarian -->
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-3">
+                                <input type="text" id="filter-bm-resi" class="form-control form-control-sm" placeholder="🔍 Cari Nomor Resi / Penerima..." onkeyup="renderTableBarangMasuk()">
+                            </div>
+                            <div class="col-md-2">
+                                <input type="date" id="filter-bm-tanggal" class="form-control form-control-sm" onchange="renderTableBarangMasuk()">
+                            </div>
+                            <div class="col-md-3">
+                                <select id="filter-bm-kurir" class="form-select form-select-sm" onchange="renderTableBarangMasuk()">
+                                    <option value="">Semua Kurir</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <select id="filter-bm-kategori" class="form-select form-select-sm" onchange="renderTableBarangMasuk()">
+                                    <option value="">Semua Kategori</option>
+                                    <option value="Kurir Scan">Kurir Scan</option>
+                                    <option value="Kota">Kota</option>
+                                    <option value="Terusan">Terusan</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <button class="btn btn-sm btn-outline-dark w-100" onclick="resetFilterBarangMasuk()">Reset Filter</button>
+                            </div>
+                        </div>
+
+                        <!-- Tabel Barang Masuk -->
+                        <div class="table-responsive">
+                            <table class="table table-hover table-bordered align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>No</th>
+                                        <th>Tgl Masuk</th>
+                                        <th>No. Resi / AWB</th>
+                                        <th>Penerima & HP</th>
+                                        <th>Alamat</th>
+                                        <th>Kurir</th>
+                                        <th>Asal</th>
+                                        <th>Kategori</th>
+                                        <th>Jml (Kg)</th>
+                                        <th>Layanan</th>
+                                        <th>Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-barang-masuk"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== 3. REKAPAN BARANG TERKIRIM & BELUM TERKIRIM ==================== -->
+                <section id="page-pengiriman" class="app-section d-none">
+                    <!-- Kartu Rekap Otomatis Pengiriman -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-6 col-md-2">
+                            <div class="stat-card success-accent">
+                                <div class="small text-muted fw-semibold">Terkirim</div>
+                                <h3 class="fw-bold text-success mb-0" id="rekap-kirim-sukses">0</h3>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <div class="stat-card warning-accent">
+                                <div class="small text-muted fw-semibold">Belum Terkirim</div>
+                                <h3 class="fw-bold text-warning mb-0" id="rekap-kirim-belum">0</h3>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <div class="stat-card">
+                                <div class="small text-muted fw-semibold">Gagal Antar</div>
+                                <h3 class="fw-bold text-danger mb-0" id="rekap-kirim-gagal">0</h3>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <div class="stat-card dark-accent">
+                                <div class="small text-muted fw-semibold">Retur</div>
+                                <h3 class="fw-bold text-dark mb-0" id="rekap-kirim-retur">0</h3>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <div class="stat-card info-accent">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <div class="small text-muted fw-semibold">Persentase Keberhasilan (SLA)</div>
+                                        <h3 class="fw-bold text-primary mb-0" id="rekap-kirim-persen">0%</h3>
+                                    </div>
+                                    <i class="fas fa-chart-line fa-2x text-primary opacity-25"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card-panel">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                            <div>
+                                <h5 class="fw-bold mb-0">Monitoring Status Pengiriman Paket</h5>
+                                <small class="text-muted">Update status pengantaran paket oleh kurir secara real-time</small>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <input type="text" id="filter-kirim-search" class="form-control form-control-sm" placeholder="Cari Resi / Penerima..." onkeyup="renderTablePengiriman()">
+                                <select id="filter-kirim-status" class="form-select form-select-sm" onchange="renderTablePengiriman()">
+                                    <option value="">Semua Status</option>
+                                    <option value="Belum Terkirim">Belum Terkirim</option>
+                                    <option value="Terkirim">Terkirim</option>
+                                    <option value="Gagal Antar">Gagal Antar</option>
+                                    <option value="Retur">Retur</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-hover table-bordered">
+                                <thead>
+                                    <tr>
+                                        <th>Tgl Masuk</th>
+                                        <th>No. Resi</th>
+                                        <th>Penerima</th>
+                                        <th>Alamat</th>
+                                        <th>Kurir</th>
+                                        <th>Kategori</th>
+                                        <th>Status Pengiriman</th>
+                                        <th>Tgl Terkirim</th>
+                                        <th>Keterangan</th>
+                                        <th>Update Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-pengiriman"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== 4. MENU REKAPAN COD DAN DFOD ==================== -->
+                <section id="page-cod-dfod" class="app-section d-none">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <div class="stat-card">
+                                <div class="small text-muted fw-semibold">Total Nilai COD</div>
+                                <h4 class="fw-bold text-danger mb-0" id="cod-summary-total">Rp 0</h4>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="stat-card dark-accent">
+                                <div class="small text-muted fw-semibold">Total Nilai DFOD</div>
+                                <h4 class="fw-bold text-dark mb-0" id="dfod-summary-total">Rp 0</h4>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="stat-card success-accent">
+                                <div class="small text-muted fw-semibold">Gabungan COD + DFOD</div>
+                                <h4 class="fw-bold text-success mb-0" id="cod-dfod-grand-total">Rp 0</h4>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card-panel">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                            <div>
+                                <h5 class="fw-bold mb-0">Rekapan Transaksi COD & DFOD</h5>
+                                <small class="text-muted">Otomatis terhubung dengan Nomor Resi Barang Masuk atau tambah manual</small>
+                            </div>
+                            <button class="btn btn-lp-red btn-sm" data-bs-toggle="modal" data-bs-target="#modalTambahCod">
+                                <i class="fas fa-plus me-1"></i> Tambah Transaksi COD/DFOD
+                            </button>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-4">
+                                <input type="text" id="filter-cod-search" class="form-control form-control-sm" placeholder="Cari No. Resi / Penerima..." onkeyup="renderTableCodDfod()">
+                            </div>
+                            <div class="col-md-4">
+                                <select id="filter-cod-jenis" class="form-select form-select-sm" onchange="renderTableCodDfod()">
+                                    <option value="">Semua Jenis (COD & DFOD)</option>
+                                    <option value="COD">COD</option>
+                                    <option value="DFOD">DFOD</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <select id="filter-cod-status" class="form-select form-select-sm" onchange="renderTableCodDfod()">
+                                    <option value="">Semua Status Pembayaran</option>
+                                    <option value="Belum Dibayar">Belum Dibayar</option>
+                                    <option value="Dalam Proses">Dalam Proses</option>
+                                    <option value="Sudah Dibayar">Sudah Dibayar</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-hover table-bordered">
+                                <thead>
+                                    <tr>
+                                        <th>Tgl Transaksi</th>
+                                        <th>No. Resi</th>
+                                        <th>Penerima</th>
+                                        <th>Pengirim</th>
+                                        <th>Jenis</th>
+                                        <th>Nilai COD/DFOD</th>
+                                        <th>Terbayar</th>
+                                        <th>Status Pembayaran</th>
+                                        <th>Kurir</th>
+                                        <th>Keterangan</th>
+                                        <th>Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-cod-dfod"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== 5. MENU PEMBAYARAN COD DAN DFOD ==================== -->
+                <section id="page-pembayaran" class="app-section d-none">
+                    <!-- Kartu Rekap Pembayaran -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-6 col-lg-2">
+                            <div class="stat-card success-accent">
+                                <div class="small text-muted fw-semibold">Total CASH</div>
+                                <h5 class="fw-bold text-success mb-0" id="pay-rekap-cash">Rp 0</h5>
+                            </div>
+                        </div>
+                        <div class="col-6 col-lg-2">
+                            <div class="stat-card info-accent">
+                                <div class="small text-muted fw-semibold">Total TRANSFER</div>
+                                <h5 class="fw-bold text-primary mb-0" id="pay-rekap-transfer">Rp 0</h5>
+                            </div>
+                        </div>
+                        <div class="col-6 col-lg-2">
+                            <div class="stat-card warning-accent">
+                                <div class="small text-muted fw-semibold">Total STOR</div>
+                                <h5 class="fw-bold text-dark mb-0" id="pay-rekap-stor">Rp 0</h5>
+                            </div>
+                        </div>
+                        <div class="col-6 col-lg-2">
+                            <div class="stat-card">
+                                <div class="small text-muted fw-semibold">Bayar COD</div>
+                                <h5 class="fw-bold text-danger mb-0" id="pay-rekap-cod">Rp 0</h5>
+                            </div>
+                        </div>
+                        <div class="col-6 col-lg-2">
+                            <div class="stat-card dark-accent">
+                                <div class="small text-muted fw-semibold">Bayar DFOD</div>
+                                <h5 class="fw-bold text-dark mb-0" id="pay-rekap-dfod">Rp 0</h5>
+                            </div>
+                        </div>
+                        <div class="col-6 col-lg-2">
+                            <div class="stat-card bg-danger text-white">
+                                <div class="small opacity-75 fw-semibold">Sisa Belum Setor</div>
+                                <h5 class="fw-bold mb-0" id="pay-rekap-sisa">Rp 0</h5>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Form Input Pembayaran -->
+                    <div class="card-panel">
+                        <h5 class="fw-bold mb-1">Input Setoran / Pembayaran COD & DFOD</h5>
+                        <small class="text-muted d-block mb-3">Pilih Nomor Resi COD/DFOD untuk mencatat setoran STOR, CASH, atau TRANSFER</small>
+
+                        <form id="form-pembayaran" class="bg-light p-3 rounded-3 border mb-4">
+                            <div class="row g-3">
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-bold">Tanggal Pembayaran *</label>
+                                    <input type="date" id="pay-tanggal" class="form-control form-control-sm" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-bold">Pilih Nomor Resi COD/DFOD *</label>
+                                    <select id="pay-resi" class="form-select form-select-sm fw-bold" onchange="onSelectPayResi()" required></select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label small fw-bold">Jenis Transaksi</label>
+                                    <input type="text" id="pay-jenis" class="form-control form-control-sm bg-white" readonly>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-bold">Nama Penerima</label>
+                                    <input type="text" id="pay-penerima" class="form-control form-control-sm bg-white" readonly>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-bold">Total Tagihan (Rp)</label>
+                                    <input type="text" id="pay-tagihan-display" class="form-control form-control-sm bg-white fw-bold text-danger" readonly>
+                                    <input type="hidden" id="pay-tagihan-raw">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-bold">Jumlah Pembayaran (Rp) *</label>
+                                    <input type="number" id="pay-jumlah" class="form-control form-control-sm fw-bold" min="1" required onkeyup="checkLunasWarning()">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-bold">Metode Pembayaran *</label>
+                                    <select id="pay-metode" class="form-select form-select-sm" required>
+                                        <option value="CASH">CASH (Tunai)</option>
+                                        <option value="TRANSFER">TRANSFER Bank / QRIS</option>
+                                        <option value="STOR">STOR (Setor Langsung)</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-bold">Petugas Penerima Uang *</label>
+                                    <input type="text" id="pay-petugas" class="form-control form-control-sm" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-bold">Nomor Bukti Transaksi / Ref *</label>
+                                    <input type="text" id="pay-bukti" class="form-control form-control-sm" placeholder="Contoh: TRX-2026001 / Struk" required>
+                                </div>
+                                <div class="col-md-8">
+                                    <label class="form-label small fw-bold">Keterangan</label>
+                                    <input type="text" id="pay-keterangan" class="form-control form-control-sm" placeholder="Catatan setoran...">
+                                </div>
+                                <div class="col-12">
+                                    <div id="pay-warning-box" class="alert alert-warning py-2 small d-none mb-2">
+                                        <i class="fas fa-exclamation-triangle me-1"></i> <span id="pay-warning-text"></span>
+                                    </div>
+                                    <button type="submit" class="btn btn-lp-red btn-sm px-4">
+                                        <i class="fas fa-check-circle me-1"></i> Simpan Pembayaran
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+
+                        <h6 class="fw-bold mb-2">Riwayat Transaksi Pembayaran</h6>
+                        <div class="table-responsive">
+                            <table class="table table-hover table-bordered">
+                                <thead>
+                                    <tr>
+                                        <th>Tgl Bayar</th>
+                                        <th>No. Resi</th>
+                                        <th>Jenis</th>
+                                        <th>Penerima</th>
+                                        <th>Total Tagihan</th>
+                                        <th>Jumlah Bayar</th>
+                                        <th>Metode</th>
+                                        <th>No. Bukti</th>
+                                        <th>Petugas</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-pembayaran"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== 6. MENU LAPORAN ==================== -->
+                <section id="page-laporan" class="app-section d-none">
+                    <div class="card-panel">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2 no-print">
+                            <div>
+                                <h5 class="fw-bold mb-0">Laporan Operasional & Keuangan Lion Parcel</h5>
+                                <small class="text-muted">Filter dinamis berdasarkan periode, kurir, wilayah, status pengiriman & metode pembayaran</small>
+                            </div>
+                            <div class="d-flex flex-wrap gap-2">
+                                <button class="btn btn-dark btn-sm" onclick="window.print()">
+                                    <i class="fas fa-print me-1"></i> Cetak / Save PDF
+                                </button>
+                                <button class="btn btn-success btn-sm" onclick="exportLaporanExcel('xlsx')">
+                                    <i class="fas fa-file-excel me-1"></i> Export Excel
+                                </button>
+                                <button class="btn btn-outline-success btn-sm" onclick="exportLaporanExcel('csv')">
+                                    <i class="fas fa-file-csv me-1"></i> Export CSV
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Filter Laporan -->
+                        <div class="bg-light p-3 rounded-3 border mb-4 no-print">
+                            <div class="row g-2">
+                                <div class="col-md-2">
+                                    <label class="form-label small fw-bold">Periode Cepat</label>
+                                    <select id="lap-periode" class="form-select form-select-sm" onchange="applyPresetPeriode()">
+                                        <option value="semua">Semua Waktu</option>
+                                        <option value="harian">Hari Ini</option>
+                                        <option value="mingguan">7 Hari Terakhir (Mingguan)</option>
+                                        <option value="bulanan">Bulan Ini (Bulanan)</option>
+                                        <option value="custom">Rentang Tanggal</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label small fw-bold">Dari Tanggal</label>
+                                    <input type="date" id="lap-tgl-awal" class="form-control form-control-sm" onchange="generateLaporan()">
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label small fw-bold">Sampai Tanggal</label>
+                                    <input type="date" id="lap-tgl-akhir" class="form-control form-control-sm" onchange="generateLaporan()">
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label small fw-bold">Kurir</label>
+                                    <select id="lap-kurir" class="form-select form-select-sm" onchange="generateLaporan()">
+                                        <option value="">Semua Kurir</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label small fw-bold">Kategori / Wilayah</label>
+                                    <select id="lap-kategori" class="form-select form-select-sm" onchange="generateLaporan()">
+                                        <option value="">Semua Kategori</option>
+                                        <option value="Kurir Scan">Kurir Scan</option>
+                                        <option value="Kota">Wilayah Kota</option>
+                                        <option value="Terusan">Wilayah Terusan</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label small fw-bold">Status / Jenis</label>
+                                    <select id="lap-filter-khusus" class="form-select form-select-sm" onchange="generateLaporan()">
+                                        <option value="">Semua Data</option>
+                                        <option value="Terkirim">Barang Terkirim</option>
+                                        <option value="Belum Terkirim">Belum Terkirim</option>
+                                        <option value="COD">Transaksi COD</option>
+                                        <option value="DFOD">Transaksi DFOD</option>
+                                        <option value="CASH">Bayar CASH</option>
+                                        <option value="TRANSFER">Bayar TRANSFER</option>
+                                        <option value="STOR">Bayar STOR</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Header Cetak Resmi -->
+                        <div class="border-bottom pb-2 mb-3 d-flex justify-content-between align-items-end">
+                            <div>
+                                <h5 class="fw-bold text-danger mb-0">LAPORAN REKAPAN LION PARCEL</h5>
+                                <small class="text-muted" id="lap-subtitle">Periode: Semua Data</small>
+                            </div>
+                            <div class="text-end small">
+                                <div>Total Paket: <strong id="lap-total-paket">0</strong></div>
+                                <div>Total Tagihan COD/DFOD: <strong id="lap-total-tagihan">Rp 0</strong> | Terbayar: <strong class="text-success" id="lap-total-terbayar">Rp 0</strong></div>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-sm" id="table-laporan-export">
+                                <thead>
+                                    <tr>
+                                        <th>No</th>
+                                        <th>Tanggal</th>
+                                        <th>No. Resi</th>
+                                        <th>Penerima</th>
+                                        <th>Kurir</th>
+                                        <th>Kategori</th>
+                                        <th>Status Kirim</th>
+                                        <th>Layanan</th>
+                                        <th>Tagihan COD/DFOD</th>
+                                        <th>Terbayar</th>
+                                        <th>Metode Bayar</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-laporan"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== 7. MASTER DATA & MANAJEMEN PENGGUNA ==================== -->
+                <section id="page-master-data" class="app-section d-none">
+                    <div class="row g-3">
+                        <!-- Manajemen Kurir & Wilayah -->
+                        <div class="col-lg-5">
+                            <div class="card-panel">
+                                <h6 class="fw-bold mb-3"><i class="fas fa-motorcycle text-danger me-1"></i> Data Kurir & Wilayah</h6>
+                                <form id="form-tambah-kurir" class="d-flex gap-2 mb-3">
+                                    <input type="text" id="new-kurir-nama" class="form-control form-control-sm" placeholder="Nama Kurir Baru..." required>
+                                    <input type="text" id="new-kurir-wilayah" class="form-control form-control-sm" placeholder="Area Tugas..." required>
+                                    <button type="submit" class="btn btn-lp-red btn-sm">Tambah</button>
+                                </form>
+                                <ul class="list-group list-group-flush small" id="list-kurir-master"></ul>
+                            </div>
+
+                            <!-- Backup & Restore Database -->
+                            <div class="card-panel">
+                                <h6 class="fw-bold mb-2"><i class="fas fa-shield-alt text-danger me-1"></i> Backup & Restore Database</h6>
+                                <p class="small text-muted">Unduh cadangan seluruh data aplikasi ke format JSON atau pulihkan data dari file backup.</p>
+                                <div class="d-flex gap-2">
+                                    <button class="btn btn-dark btn-sm" onclick="backupDatabase()"><i class="fas fa-download me-1"></i> Backup Database (.json)</button>
+                                    <label class="btn btn-outline-danger btn-sm mb-0">
+                                        <i class="fas fa-upload me-1"></i> Restore Backup
+                                        <input type="file" accept=".json" class="d-none" onchange="restoreDatabase(event)">
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Manajemen Pengguna -->
+                        <div class="col-lg-7">
+                            <div class="card-panel">
+                                <h6 class="fw-bold mb-3"><i class="fas fa-user-shield text-danger me-1"></i> Manajemen Pengguna & Hak Akses</h6>
+                                <form id="form-tambah-user" class="row g-2 mb-3 bg-light p-2 rounded border">
+                                    <div class="col-md-3">
+                                        <input type="text" id="new-user-nama" class="form-control form-control-sm" placeholder="Nama Lengkap" required>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <input type="text" id="new-user-username" class="form-control form-control-sm" placeholder="Username" required>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <input type="password" id="new-user-password" class="form-control form-control-sm" placeholder="Password" required>
+                                    </div>
+                                    <div class="col-md-3 d-flex gap-1">
+                                        <select id="new-user-role" class="form-select form-select-sm">
+                                            <option value="DIREKTUR">DIREKTUR</option>
+                                            <option value="ADMIN">ADMIN</option>
+                                            <option value="KURIR">KURIR</option>
+                                        </select>
+                                        <button type="submit" class="btn btn-lp-red btn-sm">+</button>
+                                    </div>
+                                </form>
+
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-bordered">
+                                        <thead>
+                                            <tr>
+                                                <th>Nama</th>
+                                                <th>Username</th>
+                                                <th>Level Akses</th>
+                                                <th>Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="tbody-users"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== 8. PANDUAN INSTALASI XAMPP, SQL & BACKEND PHP ==================== -->
+                <section id="page-xampp-setup" class="app-section d-none">
+                    <div class="card-panel">
+                        <h5 class="fw-bold text-danger mb-1"><i class="fas fa-server me-2"></i>Paket Instalasi XAMPP, Struktur Folder, MySQL (.SQL) & PHP Backend</h5>
+                        <p class="small text-muted mb-4">Gunakan kode produksi di bawah ini untuk menjalankan aplikasi pada server lokal <strong>XAMPP (Apache + MySQL + PHP)</strong> dengan database relasional penuh.</p>
+
+                        <div class="row g-4">
+                            <!-- Struktur Folder & Panduan -->
+                            <div class="col-lg-5">
+                                <div class="bg-light p-3 rounded-3 border mb-3">
+                                    <h6 class="fw-bold"><i class="fas fa-folder-open text-danger me-1"></i> 1. Struktur Folder (htdocs/rekapan_lion_parcel)</h6>
+                                    <pre class="bg-dark text-white p-2 rounded small mb-0">rekapan_lion_parcel/
+├── index.php              # Frontend & UI Utama
+├── config/
+│   └── koneksi.php        # Koneksi PDO MySQL & Session
+├── api/
+│   └── proses_api.php     # Backend CRUD & Validasi Resi Unik
+├── database/
+│   └── database_lion_parcel.sql  # File SQL Siap Import
+└── backup/                # Folder Penyimpanan Backup</pre>
+                                </div>
+
+                                <div class="bg-light p-3 rounded-3 border">
+                                    <h6 class="fw-bold"><i class="fas fa-list-ol text-danger me-1"></i> 2. Langkah Instalasi di XAMPP</h6>
+                                    <ol class="small ps-3 mb-0 lh-lg">
+                                        <li>Buka <strong>XAMPP Control Panel</strong>, klik <strong>Start</strong> pada modul <strong>Apache</strong> dan <strong>MySQL</strong>.</li>
+                                        <li>Buka browser ke <code>http://localhost/phpmyadmin</code>.</li>
+                                        <li>Buat database baru bernama <code>db_lion_parcel</code>.</li>
+                                        <li>Klik tab <strong>Import</strong>, lalu masukkan script SQL di samping (atau klik tombol <em>Download .SQL</em>).</li>
+                                        <li>Simpan seluruh file ke folder <code>C:\xampp\htdocs\rekapan_lion_parcel\</code>.</li>
+                                        <li>Akses aplikasi melalui <code>http://localhost/rekapan_lion_parcel/</code>.</li>
+                                        <li>Login awal: Username <code>admin</code> | Password <code>admin123</code>.</li>
+                                    </ol>
+                                </div>
+                            </div>
+
+                            <!-- File SQL & PHP Backend -->
+                            <div class="col-lg-7">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="fw-bold mb-0">3. File Database MySQL (<code>database_lion_parcel.sql</code>)</h6>
+                                    <button class="btn btn-sm btn-lp-red" onclick="downloadTextFile('database_lion_parcel.sql', document.getElementById('sql-code-content').innerText)">
+                                        <i class="fas fa-download me-1"></i> Download .SQL
+                                    </button>
+                                </div>
+                                <pre class="code-box mb-4" id="sql-code-content">-- DATABASE: db_lion_parcel
+CREATE DATABASE IF NOT EXISTS db_lion_parcel CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE db_lion_parcel;
+
+-- 1. Tabel Users (Password Hashing Bcrypt)
+CREATE TABLE users (
+    id_user INT AUTO_INCREMENT PRIMARY KEY,
+    nama_lengkap VARCHAR(100) NOT NULL,
+    username VARCHAR(50) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    role ENUM('DIREKTUR','ADMIN','KURIR') NOT NULL DEFAULT 'KURIR',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 2. Tabel Wilayah
+CREATE TABLE wilayah (
+    id_wilayah INT AUTO_INCREMENT PRIMARY KEY,
+    nama_wilayah VARCHAR(100) NOT NULL,
+    kategori_wilayah ENUM('Kurir Scan','Kota','Terusan') NOT NULL
+);
+
+-- 3. Tabel Kurir
+CREATE TABLE kurir (
+    id_kurir INT AUTO_INCREMENT PRIMARY KEY,
+    nama_kurir VARCHAR(100) NOT NULL,
+    no_hp VARCHAR(20),
+    id_wilayah INT,
+    FOREIGN KEY (id_wilayah) REFERENCES wilayah(id_wilayah) ON DELETE SET NULL
+);
+
+-- 4. Tabel Barang Masuk (Nomor Resi Unik)
+CREATE TABLE barang_masuk (
+    id_barang INT AUTO_INCREMENT PRIMARY KEY,
+    tanggal_masuk DATE NOT NULL,
+    no_resi VARCHAR(50) NOT NULL UNIQUE,
+    nama_penerima VARCHAR(100) NOT NULL,
+    no_hp_penerima VARCHAR(25) NOT NULL,
+    alamat_penerima TEXT NOT NULL,
+    id_kurir INT NOT NULL,
+    asal_barang VARCHAR(100) NOT NULL,
+    kategori_barang ENUM('Kurir Scan','Kota','Terusan') NOT NULL,
+    jumlah_barang INT NOT NULL DEFAULT 1,
+    keterangan TEXT,
+    created_by INT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_kurir) REFERENCES kurir(id_kurir) ON UPDATE CASCADE
+);
+
+-- 5. Tabel Pengiriman (Relasi ke Nomor Resi)
+CREATE TABLE pengiriman (
+    id_pengiriman INT AUTO_INCREMENT PRIMARY KEY,
+    no_resi VARCHAR(50) NOT NULL UNIQUE,
+    status_pengiriman ENUM('Belum Terkirim','Terkirim','Gagal Antar','Retur') NOT NULL DEFAULT 'Belum Terkirim',
+    tanggal_terkirim DATE NULL,
+    keterangan TEXT,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (no_resi) REFERENCES barang_masuk(no_resi) ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+-- 6. Tabel Transaksi COD & DFOD
+CREATE TABLE transaksi_cod_dfod (
+    id_transaksi INT AUTO_INCREMENT PRIMARY KEY,
+    tanggal_transaksi DATE NOT NULL,
+    no_resi VARCHAR(50) NOT NULL UNIQUE,
+    nama_pengirim VARCHAR(100) NOT NULL,
+    jenis_transaksi ENUM('COD','DFOD') NOT NULL,
+    nilai_tagihan DECIMAL(15,2) NOT NULL DEFAULT 0,
+    status_pembayaran ENUM('Belum Dibayar','Dalam Proses','Sudah Dibayar') NOT NULL DEFAULT 'Belum Dibayar',
+    keterangan TEXT,
+    FOREIGN KEY (no_resi) REFERENCES barang_masuk(no_resi) ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+-- 7. Tabel Pembayaran COD & DFOD
+CREATE TABLE pembayaran (
+    id_pembayaran INT AUTO_INCREMENT PRIMARY KEY,
+    tanggal_pembayaran DATE NOT NULL,
+    no_resi VARCHAR(50) NOT NULL,
+    jumlah_pembayaran DECIMAL(15,2) NOT NULL,
+    metode_pembayaran ENUM('STOR','CASH','TRANSFER') NOT NULL,
+    petugas_penerima VARCHAR(100) NOT NULL,
+    nomor_bukti VARCHAR(100) NOT NULL,
+    keterangan TEXT,
+    FOREIGN KEY (no_resi) REFERENCES transaksi_cod_dfod(no_resi) ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+-- 8. Tabel Log Laporan
+CREATE TABLE laporan (
+    id_laporan INT AUTO_INCREMENT PRIMARY KEY,
+    jenis_laporan VARCHAR(50) NOT NULL,
+    periode_awal DATE,
+    periode_akhir DATE,
+    dicetak_oleh VARCHAR(100),
+    waktu_cetak TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Akun Default (Password: admin123)
+INSERT INTO users (nama_lengkap, username, password, role) VALUES
+('Direktur Utama', 'direktur', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'DIREKTUR'),
+('Administrator Utama', 'admin', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'ADMIN'),
+('Kurir Lapangan', 'kurir', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'KURIR');</pre>
+
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="fw-bold mb-0">4. Backend PHP API & Koneksi (<code>api/proses_api.php</code>)</h6>
+                                    <button class="btn btn-sm btn-dark" onclick="downloadTextFile('proses_api.php', document.getElementById('php-code-content').innerText)">
+                                        <i class="fas fa-download me-1"></i> Download .PHP
+                                    </button>
+                                </div>
+                                <pre class="code-box" id="php-code-content">&lt;?php
+// config/koneksi.php & api/proses_api.php
+session_start();
+header('Content-Type: application/json');
+
+$host = "localhost";
+$db   = "db_lion_parcel";
+$user = "root";
+$pass = "";
+
+try {
+    $pdo = new PDO("mysql:host=$host;dbname=$db;charset=utf8mb4", $user, $pass, [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
+    ]);
+} catch (PDOException $e) {
+    http_response_code(500);
+    echo json_encode(["status" => "error", "message" => "Koneksi DB Gagal: " . $e->getMessage()]);
+    exit;
+}
+
+$action = $_POST['action'] ?? $_GET['action'] ?? '';
+
+if ($action === 'tambah_barang_masuk') {
+    $no_resi = strtoupper(trim($_POST['no_resi']));
+    // Validasi Nomor Resi Unik
+    $cek = $pdo->prepare("SELECT COUNT(*) FROM barang_masuk WHERE no_resi = ?");
+    $cek->execute([$no_resi]);
+    if ($cek->fetchColumn() > 0) {
+        echo json_encode(["status" => "error", "message" => "Nomor Resi $no_resi sudah terdaftar!"]);
+        exit;
+    }
+
+    $pdo->beginTransaction();
+    try {
+        $stmt = $pdo->prepare("INSERT INTO barang_masuk (tanggal_masuk, no_resi, nama_penerima, no_hp_penerima, alamat_penerima, id_kurir, asal_barang, kategori_barang, jumlah_barang, keterangan) VALUES (?,?,?,?,?,?,?,?,?,?)");
+        $stmt->execute([
+            $_POST['tanggal_masuk'], $no_resi, $_POST['nama_penerima'], $_POST['no_hp_penerima'],
+            $_POST['alamat_penerima'], $_POST['id_kurir'], $_POST['asal_barang'],
+            $_POST['kategori_barang'], $_POST['jumlah_barang'], $_POST['keterangan']
+        ]);
+
+        // Otomatis buat status pengiriman awal
+        $stmtKirim = $pdo->prepare("INSERT INTO pengiriman (no_resi, status_pengiriman) VALUES (?, 'Belum Terkirim')");
+        $stmtKirim->execute([$no_resi]);
+
+        $pdo->commit();
+        echo json_encode(["status" => "success", "message" => "Barang masuk berhasil disimpan"]);
+    } catch (Exception $e) {
+        $pdo->rollBack();
+        echo json_encode(["status" => "error", "message" => $e->getMessage()]);
+    }
+}
+?&gt;</pre>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL SCANNER BARCODE / QR ==================== -->
+    <div class="modal fade" id="modalScanner" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-dark text-white">
+                    <h6 class="modal-title fw-bold"><i class="fas fa-qrcode text-danger me-2"></i>Scan Barcode / QR Code Resi</h6>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" onclick="stopBarcodeScanner()"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <div id="qr-reader" style="width: 100%; border-radius: 10px; overflow: hidden;"></div>
+                    <small class="text-muted d-block mt-2">Arahkan kamera ke barcode atau QR Code pada label resi Lion Parcel.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL UPDATE STATUS PENGIRIMAN ==================== -->
+    <div class="modal fade" id="modalUpdatePengiriman" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                    <h6 class="modal-title fw-bold">Update Status Pengiriman</h6>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <form id="form-update-pengiriman">
+                    <div class="modal-body">
+                        <input type="hidden" id="upd-kirim-resi">
+                        <div class="mb-2">
+                            <label class="small fw-bold">Nomor Resi</label>
+                            <input type="text" id="upd-kirim-resi-display" class="form-control form-control-sm fw-bold" readonly>
+                        </div>
+                        <div class="mb-2">
+                            <label class="small fw-bold">Status Pengiriman *</label>
+                            <select id="upd-kirim-status" class="form-select form-select-sm" required>
+                                <option value="Belum Terkirim">Belum Terkirim</option>
+                                <option value="Terkirim">Terkirim</option>
+                                <option value="Gagal Antar">Gagal Antar</option>
+                                <option value="Retur">Retur</option>
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-bold">Tanggal Terkirim / Update</label>
+                            <input type="date" id="upd-kirim-tanggal" class="form-control form-control-sm">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-bold">Keterangan / Nama Penerima Paket</label>
+                            <input type="text" id="upd-kirim-ket" class="form-control form-control-sm" placeholder="Contoh: Diterima ybs / Rumah kosong">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-sm btn-lp-red">Simpan Status</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL TAMBAH COD / DFOD ==================== -->
+    <div class="modal fade" id="modalTambahCod" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-dark text-white">
+                    <h6 class="modal-title fw-bold">Tambah Transaksi COD / DFOD</h6>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <form id="form-tambah-cod">
+                    <div class="modal-body">
+                        <div class="mb-2">
+                            <label class="small fw-bold">Pilih Nomor Resi Barang Masuk *</label>
+                            <select id="cod-select-resi" class="form-select form-select-sm" required></select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="small fw-bold">Tanggal Transaksi *</label>
+                            <input type="date" id="cod-tanggal" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="mb-2">
+                            <label class="small fw-bold">Nama Pengirim / Merchant *</label>
+                            <input type="text" id="cod-pengirim" class="form-control form-control-sm" placeholder="Nama Toko / Pengirim" required>
+                        </div>
+                        <div class="mb-2">
+                            <label class="small fw-bold">Jenis Transaksi *</label>
+                            <select id="cod-jenis" class="form-select form-select-sm" required>
+                                <option value="COD">COD (Cash On Delivery)</option>
+                                <option value="DFOD">DFOD (Delivery Fee On Delivery)</option>
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="small fw-bold">Nilai Tagihan COD / DFOD (Rp) *</label>
+                            <input type="number" id="cod-nilai" class="form-control form-control-sm" min="1000" required>
+                        </div>
+                        <div class="mb-2">
+                            <label class="small fw-bold">Keterangan</label>
+                            <input type="text" id="cod-keterangan" class="form-control form-control-sm">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-sm btn-lp-red">Simpan Transaksi</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFIKASI -->
+    <div id="toast-container"></div>
+
+    <!-- Bootstrap JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- ==================== LOGIKA APLIKASI UTAMA ==================== -->
+    <script>
+        // --- 1. INISIALISASI STATE & DATABASE RELASIONAL (LOCALSTORAGE) ---
+        const DB_KEY = 'LION_PARCEL_DB_V2';
+        const todayStr = new Date().toISOString().split('T')[0];
+
+        const defaultDB = {
+            users: [
+                { id: 1, nama: 'Hendra Wijaya (Direktur)', username: 'direktur', password: hashSimple('direktur123'), role: 'DIREKTUR' },
+                { id: 2, nama: 'Administrator Utama', username: 'admin', password: hashSimple('admin123'), role: 'ADMIN' },
+                { id: 3, nama: 'Ahmad Fauzi (Kurir)', username: 'kurir', password: hashSimple('kurir123'), role: 'KURIR' }
+            ],
+            kurir: [
+                { id: 1, nama: 'Ahmad Fauzi', wilayah: 'Kota Pusat' },
+                { id: 2, nama: 'Rizky Pratama', wilayah: 'Kota Selatan' },
+                { id: 3, nama: 'Dedi Kurniawan', wilayah: 'Terusan Timur' },
+                { id: 4, nama: 'Eko Saputra', wilayah: 'Kurir Scan Express' }
+            ],
+            barang_masuk: [
+                { id: 1, tanggal: todayStr, resi: 'LP880192831', penerima: 'Andi Saputra', hp: '081234567890', alamat: 'Jl. Merdeka No. 12, Kota', kurir: 'Ahmad Fauzi', asal: 'Jakarta (CGK)', kategori: 'Kota', jumlah: 1, keterangan: 'Paket Elektronik' },
+                { id: 2, tanggal: todayStr, resi: 'LP880192832', penerima: 'Rina Marlina', hp: '082198765432', alamat: 'Jl. Sudirman Blok B4', kurir: 'Eko Saputra', asal: 'Surabaya (SUB)', kategori: 'Kurir Scan', jumlah: 2, keterangan: 'Fashion / Pakaian' },
+                { id: 3, tanggal: todayStr, resi: 'LP880192833', penerima: 'Bambang Pamungkas', hp: '085211223344', alamat: 'Desa Sukamaju KM 14', kurir: 'Dedi Kurniawan', asal: 'Bandung (BDO)', kategori: 'Terusan', jumlah: 1, keterangan: 'Sparepart Motor' },
+                { id: 4, tanggal: todayStr, resi: 'LP880192834', penerima: 'Dewi Lestari', hp: '081344556677', alamat: 'Perum Griya Indah No. 8', kurir: 'Rizky Pratama', asal: 'Medan (KNO)', kategori: 'Kota', jumlah: 1, keterangan: 'Kosmetik' }
+            ],
+            pengiriman: [
+                { resi: 'LP880192831', status: 'Terkirim', tanggal_terkirim: todayStr, keterangan: 'Diterima langsung oleh Andi' },
+                { resi: 'LP880192832', status: 'Belum Terkirim', tanggal_terkirim: '', keterangan: 'Sedang dibawa kurir' },
+                { resi: 'LP880192833', status: 'Belum Terkirim', tanggal_terkirim: '', keterangan: 'Menunggu jadwal rute terusan' },
+                { resi: 'LP880192834', status: 'Terkirim', tanggal_terkirim: todayStr, keterangan: 'Diterima keluarga' }
+            ],
+            transaksi_cod_dfod: [
+                { id: 1, tanggal: todayStr, resi: 'LP880192831', pengirim: 'Toko Gadget Jaya', jenis: 'COD', nilai: 450000, status_bayar: 'Sudah Dibayar', keterangan: 'Lunas Tunai' },
+                { id: 2, tanggal: todayStr, resi: 'LP880192832', pengirim: 'Boutique Cantik', jenis: 'DFOD', nilai: 35000, status_bayar: 'Belum Dibayar', keterangan: 'Ongkir tujuan' },
+                { id: 3, tanggal: todayStr, resi: 'LP880192834', pengirim: 'Glow Skin Official', jenis: 'COD', nilai: 275000, status_bayar: 'Dalam Proses', keterangan: 'Baru setor sebagian' }
+            ],
+            pembayaran: [
+                { id: 1, tanggal: todayStr, resi: 'LP880192831', jumlah: 450000, metode: 'CASH', petugas: 'Siti Aminah (Kasir)', bukti: 'KW-001', keterangan: 'Setoran lunas dari Ahmad Fauzi' },
+                { id: 2, tanggal: todayStr, resi: 'LP880192834', jumlah: 150000, metode: 'TRANSFER', petugas: 'Siti Aminah (Kasir)', bukti: 'TRF-9921', keterangan: 'Cicilan 1 via BCA' }
+            ]
+        };
+
+        function hashSimple(str) {
+            let hash = 0;
+            for (let i = 0; i < str.length; i++) {
+                hash = ((hash << 5) - hash) + str.charCodeAt(i);
+                hash |= 0;
+            }
+            return 'h_' + Math.abs(hash).toString(16);
+        }
+
+        let db = JSON.parse(localStorage.getItem(DB_KEY)) || defaultDB;
+        function saveDB() {
+            localStorage.setItem(DB_KEY, JSON.stringify(db));
+        }
+        if (!localStorage.getItem(DB_KEY)) saveDB();
+
+        let currentUser = null;
+        let mainChartInstance = null;
+        let doughnutChartInstance = null;
+        let chartMode = 'harian';
+        let html5QrcodeScanner = null;
+
+        // --- 2. SISTEM LOGIN & HAK AKSES ---
+        function fillLogin(u, p) {
+            document.getElementById('login-username').value = u;
+            document.getElementById('login-password').value = p;
+        }
+
+        document.getElementById('form-login').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const u = document.getElementById('login-username').value.trim();
+            const p = document.getElementById('login-password').value.trim();
+            const found = db.users.find(x => x.username === u && x.password === hashSimple(p));
+
+            if (!found) {
+                const alertBox = document.getElementById('login-alert');
+                alertBox.textContent = 'Username atau password salah! Silakan coba kembali.';
+                alertBox.classList.remove('d-none');
+                return;
+            }
+
+            currentUser = found;
+            document.getElementById('login-alert').classList.add('d-none');
+            document.getElementById('login-screen').classList.add('d-none');
+            document.getElementById('app-container').classList.remove('d-none');
+
+            // Set Info User di Sidebar
+            document.getElementById('user-display-name').textContent = found.nama;
+            document.getElementById('user-display-role').textContent = found.role;
+            document.getElementById('user-avatar').textContent = found.nama.charAt(0).toUpperCase();
+            document.getElementById('pay-petugas').value = found.nama;
+
+            applyRolePermissions(found.role);
+            initAppDefaults();
+            navigate('dashboard');
+            showToast(`Selamat datang, ${found.nama} (${found.role})`, 'success');
+        });
+
+        function applyRolePermissions(role) {
+            document.querySelectorAll('#sidebar-nav .nav-item-lp').forEach(el => {
+                const allowed = el.getAttribute('data-roles');
+                if (!allowed || allowed.split(',').includes(role)) {
+                    el.classList.remove('d-none');
+                } else {
+                    el.classList.add('d-none');
+                }
+            });
+        }
+
+        function logout() {
+            currentUser = null;
+            document.getElementById('app-container').classList.add('d-none');
+            document.getElementById('login-screen').classList.remove('d-none');
+        }
+
+        // --- 3. NAVIGASI & UI HELPERS ---
+        function navigate(pageId) {
+            document.querySelectorAll('.app-section').forEach(sec => sec.classList.add('d-none'));
+            const target = document.getElementById('page-' + pageId);
+            if (target) target.classList.remove('d-none');
+
+            document.querySelectorAll('.nav-item-lp').forEach(nav => {
+                nav.classList.toggle('active', nav.getAttribute('data-page') === pageId);
+            });
+
+            const titles = {
+                'dashboard': 'Dashboard Utama',
+                'barang-masuk': 'Manajemen Barang Masuk',
+                'pengiriman': 'Monitoring Status Pengiriman',
+                'cod-dfod': 'Rekapan Transaksi COD & DFOD',
+                'pembayaran': 'Pembayaran & Setoran COD/DFOD',
+                'laporan': 'Laporan Operasional & Keuangan',
+                'master-data': 'Master Kurir, Pengguna & Backup',
+                'xampp-setup': 'Instalasi XAMPP, SQL & Backend PHP'
+            };
+            document.getElementById('page-title').textContent = titles[pageId] || 'Rekapan Lion Parcel';
+
+            // Tutup sidebar di mobile setelah klik menu
+            if (window.innerWidth < 992) {
+                document.getElementById('sidebar').classList.remove('mobile-open');
+                document.getElementById('sidebar-backdrop').classList.remove('show');
+            }
+
+            refreshAllViews();
+        }
+
+        function toggleSidebar() {
+            if (window.innerWidth < 992) {
+                document.getElementById('sidebar').classList.toggle('mobile-open');
+                document.getElementById('sidebar-backdrop').classList.toggle('show');
+            } else {
+                document.getElementById('sidebar').classList.toggle('collapsed');
+                document.getElementById('main-wrapper').classList.toggle('expanded');
+            }
+        }
+
+        function formatRupiah(angka) {
+            return 'Rp ' + Number(angka || 0).toLocaleString('id-ID');
+        }
+
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const bg = type === 'success' ? 'bg-success' : (type === 'danger' ? 'bg-danger' : 'bg-dark');
+            const id = 'toast_' + Date.now();
+            const html = `
+                <div id="${id}" class="toast align-items-center text-white ${bg} border-0 show mb-2" role="alert">
+                    <div class="d-flex">
+                        <div class="toast-body fw-semibold">${msg}</div>
+                        <button type="button" class="btn-close btn-close-white me-2 m-auto" onclick="document.getElementById('${id}').remove()"></button>
+                    </div>
+                </div>`;
+            container.insertAdjacentHTML('beforeend', html);
+            setTimeout(() => { const el = document.getElementById(id); if (el) el.remove(); }, 3500);
+        }
+
+        function initAppDefaults() {
+            document.getElementById('bm-tanggal').value = todayStr;
+            document.getElementById('pay-tanggal').value = todayStr;
+            document.getElementById('cod-tanggal').value = todayStr;
+            document.getElementById('current-date-display').textContent = new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+        }
+
+        function refreshAllViews() {
+            populateDropdowns();
+            renderReminders();
+            renderDashboard();
+            renderTableBarangMasuk();
+            renderTablePengiriman();
+            renderTableCodDfod();
+            renderTablePembayaran();
+            generateLaporan();
+            renderMasterData();
+        }
+
+        function populateDropdowns() {
+            const kurirOptions = db.kurir.map(k => `<option value="${k.nama}">${k.nama} (${k.wilayah})</option>`).join('');
+            const bmKurir = document.getElementById('bm-kurir');
+            if (bmKurir) bmKurir.innerHTML = kurirOptions;
+
+            const filterKurir = document.getElementById('filter-bm-kurir');
+            if (filterKurir) {
+                const curVal = filterKurir.value;
+                filterKurir.innerHTML = `<option value="">Semua Kurir</option>` + db.kurir.map(k => `<option value="${k.nama}">${k.nama}</option>`).join('');
+                filterKurir.value = curVal;
+            }
+
+            const lapKurir = document.getElementById('lap-kurir');
+            if (lapKurir) {
+                const curLap = lapKurir.value;
+                lapKurir.innerHTML = `<option value="">Semua Kurir</option>` + db.kurir.map(k => `<option value="${k.nama}">${k.nama}</option>`).join('');
+                lapKurir.value = curLap;
+            }
+
+            const codSelectResi = document.getElementById('cod-select-resi');
+            if (codSelectResi) {
+                codSelectResi.innerHTML = db.barang_masuk.map(b => `<option value="${b.resi}">${b.resi} - ${b.penerima}</option>`).join('');
+            }
+
+            const payResi = document.getElementById('pay-resi');
+            if (payResi) {
+                const curPay = payResi.value;
+                payResi.innerHTML = `<option value="">-- Pilih Resi COD / DFOD --</option>` + db.transaksi_cod_dfod.map(t => {
+                    const bm = db.barang_masuk.find(b => b.resi === t.resi) || {};
+                    return `<option value="${t.resi}">${t.resi} (${t.jenis}) - ${bm.penerima || '-'} [${t.status_bayar}]</option>`;
+                }).join('');
+                if (curPay) payResi.value = curPay;
+            }
+        }
+
+        function toggleNominalCodInput() {
+            const val = document.getElementById('bm-jenis-cod').value;
+            const wrap = document.getElementById('wrap-bm-nilai-cod');
+            if (val === 'COD' || val === 'DFOD') {
+                wrap.classList.remove('d-none');
+            } else {
+                wrap.classList.add('d-none');
+                document.getElementById('bm-nilai-cod').value = '';
+            }
+        }
+
+        function renderDashboard() {
+            const masukHariIni = db.barang_masuk.filter(b => b.tanggal === todayStr).length;
+            const kurirScan = db.barang_masuk.filter(b => b.kategori === 'Kurir Scan').length;
+            const kota = db.barang_masuk.filter(b => b.kategori === 'Kota').length;
+            const terusan = db.barang_masuk.filter(b => b.kategori === 'Terusan').length;
+            const terkirim = db.pengiriman.filter(p => p.status === 'Terkirim').length;
+            const belumTerkirim = db.pengiriman.filter(p => p.status !== 'Terkirim').length;
+
+            const codList = db.transaksi_cod_dfod.filter(t => t.jenis === 'COD');
+            const dfodList = db.transaksi_cod_dfod.filter(t => t.jenis === 'DFOD');
+            const totalCod = codList.reduce((a, b) => a + Number(b.nilai), 0);
+            const totalDfod = dfodList.reduce((a, b) => a + Number(b.nilai), 0);
+
+            const bayarCash = db.pembayaran.filter(p => p.metode === 'CASH').reduce((a, b) => a + Number(b.jumlah), 0);
+            const bayarTransfer = db.pembayaran.filter(p => p.metode === 'TRANSFER').reduce((a, b) => a + Number(b.jumlah), 0);
+            const bayarStor = db.pembayaran.filter(p => p.metode === 'STOR').reduce((a, b) => a + Number(b.jumlah), 0);
+
+            document.getElementById('stat-masuk-hari-ini').textContent = masukHariIni;
+            document.getElementById('stat-kurir-scan').textContent = kurirScan;
+            document.getElementById('stat-kota').textContent = kota;
+            document.getElementById('stat-terusan').textContent = terusan;
+            document.getElementById('stat-terkirim').textContent = terkirim;
+            document.getElementById('stat-belum-terkirim').textContent = belumTerkirim;
+
+            document.getElementById('stat-total-cod').textContent = formatRupiah(totalCod);
+            document.getElementById('stat-count-cod').textContent = `${codList.length} Resi COD`;
+            document.getElementById('stat-total-dfod').textContent = formatRupiah(totalDfod);
+            document.getElementById('stat-count-dfod').textContent = `${dfodList.length} Resi DFOD`;
+            document.getElementById('stat-bayar-cash').textContent = formatRupiah(bayarCash);
+            document.getElementById('stat-bayar-transfer').textContent = formatRupiah(bayarTransfer);
+            document.getElementById('stat-bayar-stor').textContent = formatRupiah(bayarStor);
+
+            renderCharts(kurirScan, kota, terusan);
+        }
+
+        function updateChartMode(mode) {
+            chartMode = mode;
+            ['harian', 'mingguan', 'bulanan'].forEach(m => {
+                const btn = document.getElementById('btn-chart-' + m);
+                if (btn) {
+                    btn.className = m === mode ? 'btn btn-lp-red active' : 'btn btn-outline-dark';
+                }
+            });
+            renderDashboard();
+        }
+
+        function renderCharts(kurirScan, kota, terusan) {
+            const ctxMain = document.getElementById('mainStatsChart');
+            const ctxDoughnut = document.getElementById('categoryDoughnutChart');
+            if (!ctxMain || !ctxDoughnut) return;
+
+            let labels = [], dataMasuk = [], dataTerkirim = [];
+            if (chartMode === 'harian') {
+                for (let i = 6; i >= 0; i--) {
+                    const d = new Date();
+                    d.setDate(d.getDate() - i);
+                    const ds = d.toISOString().split('T')[0];
+                    labels.push(ds.slice(5));
+                    dataMasuk.push(db.barang_masuk.filter(b => b.tanggal === ds).length);
+                    dataTerkirim.push(db.pengiriman.filter(p => p.tanggal_terkirim === ds && p.status === 'Terkirim').length);
+                }
+            } else if (chartMode === 'mingguan') {
+                labels = ['Minggu 1', 'Minggu 2', 'Minggu 3', 'Minggu 4'];
+                const totalM = db.barang_masuk.length;
+                const totalT = db.pengiriman.filter(p => p.status === 'Terkirim').length;
+                dataMasuk = [Math.max(1, Math.floor(totalM * 0.2)), Math.floor(totalM * 0.25), Math.floor(totalM * 0.25), totalM];
+                dataTerkirim = [Math.floor(totalT * 0.2), Math.floor(totalT * 0.25), Math.floor(totalT * 0.25), totalT];
+            } else {
+                labels = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+                const curMonth = new Date().getMonth();
+                dataMasuk = labels.map((_, idx) => idx === curMonth ? db.barang_masuk.length : 0);
+                dataTerkirim = labels.map((_, idx) => idx === curMonth ? db.pengiriman.filter(p => p.status === 'Terkirim').length : 0);
+            }
+
+            if (mainChartInstance) mainChartInstance.destroy();
+            mainChartInstance = new Chart(ctxMain, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: 'Barang Masuk', data: dataMasuk, backgroundColor: '#D91B24', borderRadius: 6 },
+                        { label: 'Sudah Terkirim', data: dataTerkirim, backgroundColor: '#141414', borderRadius: 6 }
+                    ]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } } }
+            });
+
+            if (doughnutChartInstance) doughnutChartInstance.destroy();
+            doughnutChartInstance = new Chart(ctxDoughnut, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Kurir Scan', 'Kota', 'Terusan'],
+                    datasets: [{
+                        data: [kurirScan, kota, terusan],
+                        backgroundColor: ['#141414', '#D91B24', '#6c757d'],
+                        borderWidth: 2
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+            });
+        }
+
+        // --- SISTEM NOTIFIKASI PENGINGAT COD/DFOD & BARANG BELUM TERKIRIM ---
+        function renderReminders() {
+            // 1. Cari COD / DFOD yang belum dibayar atau dalam proses (belum lunas)
+            const unpaidCodList = db.transaksi_cod_dfod.filter(t => t.status_bayar !== 'Sudah Dibayar');
+            // 2. Cari Barang yang statusnya belum terkirim / gagal antar
+            const undeliveredList = db.pengiriman.filter(p => p.status === 'Belum Terkirim' || p.status === 'Gagal Antar');
+
+            const totalAlerts = unpaidCodList.length + undeliveredList.length;
+            const badge = document.getElementById('notif-badge-count');
+            const headerTotal = document.getElementById('notif-header-total');
+            const dropdownList = document.getElementById('notif-dropdown-list');
+            const dashContainer = document.getElementById('dashboard-reminder-alerts');
+
+            if (totalAlerts > 0) {
+                badge.textContent = totalAlerts;
+                badge.classList.remove('d-none');
+            } else {
+                badge.classList.add('d-none');
+            }
+            headerTotal.textContent = `${totalAlerts} Peringatan`;
+
+            // Isi Dropdown Lonceng Notifikasi
+            let itemsHtml = '';
+            unpaidCodList.forEach(t => {
+                const bm = db.barang_masuk.find(b => b.resi === t.resi) || {};
+                const terbayar = db.pembayaran.filter(p => p.resi === t.resi).reduce((a, b) => a + Number(b.jumlah), 0);
+                const sisa = Math.max(0, Number(t.nilai) - terbayar);
+                itemsHtml += `
+                    <div class="p-2 mb-1 rounded border border-danger-subtle bg-danger bg-opacity-10 small" style="cursor:pointer;" onclick="handleReminderClick('cod', '${t.resi}')">
+                        <div class="d-flex justify-content-between fw-bold text-danger">
+                            <span><i class="fas fa-hand-holding-usd me-1"></i> ${t.jenis} Belum Lunas</span>
+                            <span>${formatRupiah(sisa)}</span>
+                        </div>
+                        <div class="text-dark">Resi: <strong>${t.resi}</strong> (${bm.penerima || '-'})</div>
+                        <div class="text-muted" style="font-size:0.75rem;">Status: ${t.status_bayar} • Kurir: ${bm.kurir || '-'}</div>
+                    </div>`;
+            });
+
+            undeliveredList.forEach(p => {
+                const bm = db.barang_masuk.find(b => b.resi === p.resi) || {};
+                itemsHtml += `
+                    <div class="p-2 mb-1 rounded border border-warning-subtle bg-warning bg-opacity-10 small" style="cursor:pointer;" onclick="handleReminderClick('kirim', '${p.resi}')">
+                        <div class="d-flex justify-content-between fw-bold text-dark">
+                            <span><i class="fas fa-truck me-1 text-warning"></i> ${p.status}</span>
+                            <span class="badge bg-dark">${bm.kategori || '-'}</span>
+                        </div>
+                        <div class="text-dark">Resi: <strong>${p.resi}</strong> (${bm.penerima || '-'})</div>
+                        <div class="text-muted" style="font-size:0.75rem;">Tgl Masuk: ${bm.tanggal || '-'} • Kurir: ${bm.kurir || '-'}</div>
+                    </div>`;
+            });
+
+            dropdownList.innerHTML = itemsHtml || `<div class="text-center text-muted small py-3"><i class="fas fa-check-circle text-success me-1"></i> Semua COD/DFOD lunas & semua paket terkirim!</div>`;
+
+            // Render Banner Pengingat di Dashboard Utama
+            let bannerHtml = '';
+            if (unpaidCodList.length > 0 && (!currentUser || ['ADMIN', 'DIREKTUR'].includes(currentUser.role))) {
+                const totalSisaTagihan = unpaidCodList.reduce((sum, t) => {
+                    const paid = db.pembayaran.filter(p => p.resi === t.resi).reduce((a, b) => a + Number(b.jumlah), 0);
+                    return sum + Math.max(0, Number(t.nilai) - paid);
+                }, 0);
+                bannerHtml += `
+                    <div class="alert alert-danger border-danger d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 px-3 mb-2 shadow-sm">
+                        <div class="d-flex align-items-center gap-2 small">
+                            <i class="fas fa-exclamation-circle fa-lg text-danger"></i>
+                            <div>
+                                <strong>Pengingat COD / DFOD Belum Dibayar:</strong> Terdapat <strong>${unpaidCodList.length} resi</strong> dengan sisa tagihan sebesar <strong>${formatRupiah(totalSisaTagihan)}</strong> yang belum disetor lunas.
+                            </div>
+                        </div>
+                        <button class="btn btn-sm btn-danger fw-semibold" onclick="navigate('cod-dfod')">Lihat Rincian</button>
+                    </div>`;
+            }
+
+            if (undeliveredList.length > 0 && (!currentUser || ['ADMIN', 'KURIR', 'DIREKTUR'].includes(currentUser.role))) {
+                const targetPage = (currentUser && currentUser.role === 'DIREKTUR') ? 'laporan' : 'pengiriman';
+                bannerHtml += `
+                    <div class="alert alert-warning border-warning d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 px-3 mb-0 shadow-sm">
+                        <div class="d-flex align-items-center gap-2 small text-dark">
+                            <i class="fas fa-clock fa-lg text-warning"></i>
+                            <div>
+                                <strong>Pengingat Barang Belum Terkirim:</strong> Terdapat <strong>${undeliveredList.length} paket</strong> masih berstatus <em>Belum Terkirim / Gagal Antar</em> dan perlu segera ditindaklanjuti.
+                            </div>
+                        </div>
+                        <button class="btn btn-sm btn-dark fw-semibold" onclick="navigate('${targetPage}')">Pantau Paket</button>
+                    </div>`;
+            }
+
+            dashContainer.innerHTML = bannerHtml;
+        }
+
+        function handleReminderClick(type, resi) {
+            if (type === 'cod') {
+                if (currentUser && currentUser.role === 'ADMIN') {
+                    goBayarResi(resi);
+                } else if (currentUser && currentUser.role === 'DIREKTUR') {
+                    navigate('cod-dfod');
+                    document.getElementById('filter-cod-search').value = resi;
+                    renderTableCodDfod();
+                } else {
+                    showToast('Akses pembayaran COD/DFOD hanya untuk Admin/Direktur.', 'danger');
+                }
+            } else {
+                if (currentUser && ['ADMIN', 'KURIR'].includes(currentUser.role)) {
+                    navigate('pengiriman');
+                    document.getElementById('filter-kirim-search').value = resi;
+                    renderTablePengiriman();
+                } else {
+                    navigate('laporan');
+                }
+            }
+        }
+
+        document.getElementById('form-barang-masuk').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const editId = document.getElementById('bm-id').value;
+            const resi = document.getElementById('bm-resi').value.trim().toUpperCase();
+
+            // Validasi Nomor Resi Unik
+            const duplicate = db.barang_masuk.find(b => b.resi === resi && String(b.id) !== String(editId));
+            if (duplicate) {
+                showToast(`GAGAL: Nomor Resi ${resi} sudah tercatat sebelumnya!`, 'danger');
+                return;
+            }
+
+            const payload = {
+                id: editId ? Number(editId) : Date.now(),
+                tanggal: document.getElementById('bm-tanggal').value,
+                resi: resi,
+                penerima: document.getElementById('bm-penerima').value.trim(),
+                hp: document.getElementById('bm-hp').value.trim(),
+                alamat: document.getElementById('bm-alamat').value.trim(),
+                kurir: document.getElementById('bm-kurir').value,
+                asal: document.getElementById('bm-asal').value.trim(),
+                kategori: document.getElementById('bm-kategori').value,
+                jumlah: Number(document.getElementById('bm-jumlah').value),
+                keterangan: document.getElementById('bm-keterangan').value.trim()
+            };
+
+            const jenisCod = document.getElementById('bm-jenis-cod').value;
+            const nilaiCod = Number(document.getElementById('bm-nilai-cod').value || 0);
+
+            if (editId) {
+                const idx = db.barang_masuk.findIndex(b => b.id === Number(editId));
+                const oldResi = db.barang_masuk[idx].resi;
+                db.barang_masuk[idx] = payload;
+
+                // Sinkronkan relasi resi
+                const pIdx = db.pengiriman.findIndex(p => p.resi === oldResi);
+                if (pIdx > -1) db.pengiriman[pIdx].resi = resi;
+
+                showToast(`Data resi ${resi} berhasil diperbarui!`);
+            } else {
+                db.barang_masuk.unshift(payload);
+                // Otomatis buat data pengiriman
+                db.pengiriman.unshift({
+                    resi: resi,
+                    status: 'Belum Terkirim',
+                    tanggal_terkirim: '',
+                    keterangan: 'Paket baru masuk gudang'
+                });
+
+                // Otomatis buat transaksi COD/DFOD jika dipilih
+                if (jenisCod === 'COD' || jenisCod === 'DFOD') {
+                    db.transaksi_cod_dfod.unshift({
+                        id: Date.now() + 1,
+                        tanggal: payload.tanggal,
+                        resi: resi,
+                        pengirim: payload.asal,
+                        jenis: jenisCod,
+                        nilai: nilaiCod,
+                        status_bayar: 'Belum Dibayar',
+                        keterangan: payload.keterangan
+                    });
+                }
+                showToast(`Barang masuk ${resi} berhasil ditambahkan!`);
+            }
+
+            saveDB();
+            resetFormBarangMasuk();
+            refreshAllViews();
+        });
+
+        function editBarangMasuk(id) {
+            const item = db.barang_masuk.find(b => b.id === id);
+            if (!item) return;
+            document.getElementById('bm-id').value = item.id;
+            document.getElementById('bm-tanggal').value = item.tanggal;
+            document.getElementById('bm-resi').value = item.resi;
+            document.getElementById('bm-penerima').value = item.penerima;
+            document.getElementById('bm-hp').value = item.hp;
+            document.getElementById('bm-alamat').value = item.alamat;
+            document.getElementById('bm-kurir').value = item.kurir;
+            document.getElementById('bm-asal').value = item.asal;
+            document.getElementById('bm-kategori').value = item.kategori;
+            document.getElementById('bm-jumlah').value = item.jumlah;
+            document.getElementById('bm-keterangan').value = item.keterangan;
+
+            document.getElementById('btn-submit-bm').innerHTML = '<i class="fas fa-save me-1"></i> Update Data';
+            document.getElementById('btn-cancel-edit-bm').classList.remove('d-none');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetFormBarangMasuk() {
+            document.getElementById('form-barang-masuk').reset();
+            document.getElementById('bm-id').value = '';
+            document.getElementById('bm-tanggal').value = todayStr;
+            document.getElementById('bm-jumlah').value = 1;
+            if (db.kurir.length > 0) document.getElementById('bm-kurir').value = db.kurir[0].nama;
+            document.getElementById('wrap-bm-nilai-cod').classList.add('d-none');
+            document.getElementById('btn-submit-bm').innerHTML = '<i class="fas fa-save me-1"></i> Simpan Barang Masuk';
+            document.getElementById('btn-cancel-edit-bm').classList.add('d-none');
+        }
+
+        function deleteBarangMasuk(id) {
+            const item = db.barang_masuk.find(b => b.id === id);
+            if (!item) return;
+            db.barang_masuk = db.barang_masuk.filter(b => b.id !== id);
+            db.pengiriman = db.pengiriman.filter(p => p.resi !== item.resi);
+            db.transaksi_cod_dfod = db.transaksi_cod_dfod.filter(t => t.resi !== item.resi);
+            db.pembayaran = db.pembayaran.filter(py => py.resi !== item.resi);
+            saveDB();
+            refreshAllViews();
+            showToast(`Resi ${item.resi} & data terkait telah dihapus.`, 'danger');
+        }
+
+        function resetFilterBarangMasuk() {
+            document.getElementById('filter-bm-resi').value = '';
+            document.getElementById('filter-bm-tanggal').value = '';
+            document.getElementById('filter-bm-kurir').value = '';
+            document.getElementById('filter-bm-kategori').value = '';
+            renderTableBarangMasuk();
+        }
+
+        function renderTableBarangMasuk() {
+            const q = document.getElementById('filter-bm-resi').value.toLowerCase();
+            const tgl = document.getElementById('filter-bm-tanggal').value;
+            const kurir = document.getElementById('filter-bm-kurir').value;
+            const kat = document.getElementById('filter-bm-kategori').value;
+
+            const filtered = db.barang_masuk.filter(b => {
+                const matchQ = b.resi.toLowerCase().includes(q) || b.penerima.toLowerCase().includes(q);
+                const matchTgl = !tgl || b.tanggal === tgl;
+                const matchKurir = !kurir || b.kurir === kurir;
+                const matchKat = !kat || b.kategori === kat;
+                return matchQ && matchTgl && matchKurir && matchKat;
+            });
+
+            const tbody = document.getElementById('tbody-barang-masuk');
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="11" class="text-center text-muted py-4">Tidak ada data barang masuk yang sesuai filter.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map((b, i) => {
+                const cod = db.transaksi_cod_dfod.find(t => t.resi === b.resi);
+                const badgeKat = b.kategori === 'Kota' ? 'badge-kategori-kota' : (b.kategori === 'Kurir Scan' ? 'badge-kategori-kurir' : 'badge-kategori-terusan');
+                const layananBadge = cod ? `<span class="badge bg-warning text-dark">${cod.jenis}: ${formatRupiah(cod.nilai)}</span>` : `<span class="badge bg-light text-dark border">REGULER</span>`;
+
+                return `
+                    <tr>
+                        <td>${i + 1}</td>
+                        <td>${b.tanggal}</td>
+                        <td class="fw-bold text-danger">${b.resi}</td>
+                        <td><div class="fw-semibold">${b.penerima}</div><small class="text-muted">${b.hp}</small></td>
+                        <td><small>${b.alamat}</small></td>
+                        <td>${b.kurir}</td>
+                        <td>${b.asal}</td>
+                        <td><span class="badge ${badgeKat}">${b.kategori}</span></td>
+                        <td class="text-center fw-semibold">${b.jumlah} Kg</td>
+                        <td>${layananBadge}</td>
+                        <td class="text-nowrap">
+                            <button class="btn btn-sm btn-outline-dark" onclick="editBarangMasuk(${b.id})" title="Edit"><i class="fas fa-edit"></i></button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="deleteBarangMasuk(${b.id})" title="Hapus"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>`;
+            }).join('');
+        }
+
+        // Import Excel
+        function downloadTemplateExcel() {
+            const ws = XLSX.utils.json_to_sheet([
+                { tanggal: todayStr, resi: 'LP99001122', penerima: 'Contoh Penerima', hp: '08123456789', alamat: 'Jl. Contoh No. 1', kurir: 'Ahmad Fauzi', asal: 'Jakarta', kategori: 'Kota', jumlah_kg: 1.5, jenis_cod: 'COD', nilai_cod: 150000, keterangan: 'Contoh import' }
+            ]);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Template_Barang_Masuk');
+            XLSX.writeFile(wb, 'Template_Import_Lion_Parcel.xlsx');
+        }
+
+        function handleImportExcel(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                const data = new Uint8Array(evt.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+                const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);
+                let added = 0, skipped = 0;
+
+                rows.forEach((r, idx) => {
+                    const resi = String(r.resi || '').trim().toUpperCase();
+                    if (!resi || db.barang_masuk.some(b => b.resi === resi)) {
+                        skipped++;
+                        return;
+                    }
+                    const tgl = r.tanggal || todayStr;
+                    db.barang_masuk.unshift({
+                        id: Date.now() + idx,
+                        tanggal: tgl,
+                        resi: resi,
+                        penerima: r.penerima || 'Tanpa Nama',
+                        hp: String(r.hp || '-'),
+                        alamat: r.alamat || '-',
+                        kurir: r.kurir || (db.kurir[0]?.nama || 'Kurir Umum'),
+                        asal: r.asal || 'Pusat',
+                        kategori: ['Kurir Scan', 'Kota', 'Terusan'].includes(r.kategori) ? r.kategori : 'Kota',
+                        jumlah: Number(r.jumlah_kg || r.jumlah || 1),
+                        keterangan: r.keterangan || 'Import Excel'
+                    });
+                    db.pengiriman.unshift({ resi: resi, status: 'Belum Terkirim', tanggal_terkirim: '', keterangan: 'Import Excel' });
+
+                    if (r.jenis_cod === 'COD' || r.jenis_cod === 'DFOD') {
+                        db.transaksi_cod_dfod.unshift({
+                            id: Date.now() + idx + 500,
+                            tanggal: tgl,
+                            resi: resi,
+                            pengirim: r.asal || 'Pengirim',
+                            jenis: r.jenis_cod,
+                            nilai: Number(r.nilai_cod || 0),
+                            status_bayar: 'Belum Dibayar',
+                            keterangan: 'Import Excel'
+                        });
+                    }
+                    added++;
+                });
+
+                saveDB();
+                refreshAllViews();
+                showToast(`Import selesai: ${added} berhasil, ${skipped} dilewati (duplikat/kosong).`);
+                e.target.value = '';
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // Barcode / QR Scanner
+        function openBarcodeScanner(targetInputId) {
+            const modal = new bootstrap.Modal(document.getElementById('modalScanner'));
+            modal.show();
+            setTimeout(() => {
+                html5QrcodeScanner = new Html5Qrcode("qr-reader");
+                html5QrcodeScanner.start(
+                    { facingMode: "environment" },
+                    { fps: 10, qrbox: { width: 250, height: 150 } },
+                    (decodedText) => {
+                        document.getElementById(targetInputId).value = decodedText.toUpperCase();
+                        showToast(`Resi berhasil discan: ${decodedText}`);
+                        stopBarcodeScanner();
+                        modal.hide();
+                    },
+                    () => {}
+                ).catch(() => {
+                    showToast('Kamera tidak tersedia atau izin ditolak. Gunakan input manual.', 'danger');
+                });
+            }, 400);
+        }
+
+        function stopBarcodeScanner() {
+            if (html5QrcodeScanner) {
+                html5QrcodeScanner.stop().then(() => html5QrcodeScanner.clear()).catch(() => {});
+            }
+        }
+
+        // --- 6. MONITORING PENGIRIMAN ---
+        function renderTablePengiriman() {
+            const q = document.getElementById('filter-kirim-search').value.toLowerCase();
+            const st = document.getElementById('filter-kirim-status').value;
+
+            const total = db.pengiriman.length;
+            const sukses = db.pengiriman.filter(p => p.status === 'Terkirim').length;
+            const belum = db.pengiriman.filter(p => p.status === 'Belum Terkirim').length;
+            const gagal = db.pengiriman.filter(p => p.status === 'Gagal Antar').length;
+            const retur = db.pengiriman.filter(p => p.status === 'Retur').length;
+            const persen = total > 0 ? ((sukses / total) * 100).toFixed(1) : 0;
+
+            document.getElementById('rekap-kirim-sukses').textContent = sukses;
+            document.getElementById('rekap-kirim-belum').textContent = belum;
+            document.getElementById('rekap-kirim-gagal').textContent = gagal;
+            document.getElementById('rekap-kirim-retur').textContent = retur;
+            document.getElementById('rekap-kirim-persen').textContent = persen + '%';
+
+            const merged = db.pengiriman.map(p => {
+                const bm = db.barang_masuk.find(b => b.resi === p.resi) || {};
+                return { ...p, ...bm };
+            }).filter(item => {
+                const matchQ = (item.resi || '').toLowerCase().includes(q) || (item.penerima || '').toLowerCase().includes(q);
+                const matchSt = !st || item.status === st;
+                return matchQ && matchSt;
+            });
+
+            const tbody = document.getElementById('tbody-pengiriman');
+            tbody.innerHTML = merged.map(m => {
+                let badgeClass = 'bg-warning text-dark';
+                if (m.status === 'Terkirim') badgeClass = 'bg-success';
+                else if (m.status === 'Gagal Antar') badgeClass = 'bg-danger';
+                else if (m.status === 'Retur') badgeClass = 'bg-dark';
+
+                return `
+                    <tr>
+                        <td>${m.tanggal || '-'}</td>
+                        <td class="fw-bold text-danger">${m.resi}</td>
+                        <td>${m.penerima || '-'}</td>
+                        <td><small>${m.alamat || '-'}</small></td>
+                        <td>${m.kurir || '-'}</td>
+                        <td>${m.kategori || '-'}</td>
+                        <td><span class="badge ${badgeClass}">${m.status}</span></td>
+                        <td>${m.tanggal_terkirim || '-'}</td>
+                        <td><small>${m.keterangan || '-'}</small></td>
+                        <td>
+                            <button class="btn btn-sm btn-lp-black" onclick="openModalUpdateKirim('${m.resi}')">
+                                <i class="fas fa-edit me-1"></i> Ubah
+                            </button>
+                        </td>
+                    </tr>`;
+            }).join('');
+        }
+
+        function openModalUpdateKirim(resi) {
+            const p = db.pengiriman.find(x => x.resi === resi);
+            if (!p) return;
+            document.getElementById('upd-kirim-resi').value = p.resi;
+            document.getElementById('upd-kirim-resi-display').value = p.resi;
+            document.getElementById('upd-kirim-status').value = p.status;
+            document.getElementById('upd-kirim-tanggal').value = p.tanggal_terkirim || todayStr;
+            document.getElementById('upd-kirim-ket').value = p.keterangan || '';
+            new bootstrap.Modal(document.getElementById('modalUpdatePengiriman')).show();
+        }
+
+        document.getElementById('form-update-pengiriman').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const resi = document.getElementById('upd-kirim-resi').value;
+            const status = document.getElementById('upd-kirim-status').value;
+            const tgl = document.getElementById('upd-kirim-tanggal').value;
+            const ket = document.getElementById('upd-kirim-ket').value;
+
+            const idx = db.pengiriman.findIndex(p => p.resi === resi);
+            if (idx > -1) {
+                db.pengiriman[idx].status = status;
+                db.pengiriman[idx].tanggal_terkirim = status === 'Terkirim' ? tgl : '';
+                db.pengiriman[idx].keterangan = ket;
+            }
+            saveDB();
+            bootstrap.Modal.getInstance(document.getElementById('modalUpdatePengiriman')).hide();
+            refreshAllViews();
+            showToast(`Status resi ${resi} diperbarui menjadi ${status}`);
+        });
+
+        // --- 7. REKAPAN COD & DFOD ---
+        document.getElementById('form-tambah-cod').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const resi = document.getElementById('cod-select-resi').value;
+            if (db.transaksi_cod_dfod.some(t => t.resi === resi)) {
+                showToast(`Resi ${resi} sudah terdaftar di transaksi COD/DFOD!`, 'danger');
+                return;
+            }
+            db.transaksi_cod_dfod.unshift({
+                id: Date.now(),
+                tanggal: document.getElementById('cod-tanggal').value,
+                resi: resi,
+                pengirim: document.getElementById('cod-pengirim').value.trim(),
+                jenis: document.getElementById('cod-jenis').value,
+                nilai: Number(document.getElementById('cod-nilai').value),
+                status_bayar: 'Belum Dibayar',
+                keterangan: document.getElementById('cod-keterangan').value.trim()
+            });
+            saveDB();
+            bootstrap.Modal.getInstance(document.getElementById('modalTambahCod')).hide();
+            refreshAllViews();
+            showToast(`Transaksi COD/DFOD untuk ${resi} berhasil ditambahkan!`);
+        });
+
+        function renderTableCodDfod() {
+            const q = document.getElementById('filter-cod-search').value.toLowerCase();
+            const jenis = document.getElementById('filter-cod-jenis').value;
+            const status = document.getElementById('filter-cod-status').value;
+
+            const totalCod = db.transaksi_cod_dfod.filter(t => t.jenis === 'COD').reduce((a, b) => a + Number(b.nilai), 0);
+            const totalDfod = db.transaksi_cod_dfod.filter(t => t.jenis === 'DFOD').reduce((a, b) => a + Number(b.nilai), 0);
+
+            document.getElementById('cod-summary-total').textContent = formatRupiah(totalCod);
+            document.getElementById('dfod-summary-total').textContent = formatRupiah(totalDfod);
+            document.getElementById('cod-dfod-grand-total').textContent = formatRupiah(totalCod + totalDfod);
+
+            const filtered = db.transaksi_cod_dfod.filter(t => {
+                const bm = db.barang_masuk.find(b => b.resi === t.resi) || {};
+                const matchQ = t.resi.toLowerCase().includes(q) || (bm.penerima || '').toLowerCase().includes(q);
+                const matchJ = !jenis || t.jenis === jenis;
+                const matchS = !status || t.status_bayar === status;
+                return matchQ && matchJ && matchS;
+            });
+
+            const tbody = document.getElementById('tbody-cod-dfod');
+            tbody.innerHTML = filtered.map(t => {
+                const bm = db.barang_masuk.find(b => b.resi === t.resi) || {};
+                const totalTerbayar = db.pembayaran.filter(p => p.resi === t.resi).reduce((a, b) => a + Number(b.jumlah), 0);
+
+                let badgeStatus = 'bg-danger';
+                if (t.status_bayar === 'Sudah Dibayar') badgeStatus = 'bg-success';
+                else if (t.status_bayar === 'Dalam Proses') badgeStatus = 'bg-warning text-dark';
+
+                return `
+                    <tr>
+                        <td>${t.tanggal}</td>
+                        <td class="fw-bold text-danger">${t.resi}</td>
+                        <td>${bm.penerima || '-'}</td>
+                        <td>${t.pengirim}</td>
+                        <td><span class="badge ${t.jenis === 'COD' ? 'bg-danger' : 'bg-dark'}">${t.jenis}</span></td>
+                        <td class="fw-bold">${formatRupiah(t.nilai)}</td>
+                        <td class="text-success fw-semibold">${formatRupiah(totalTerbayar)}</td>
+                        <td><span class="badge ${badgeStatus}">${t.status_bayar}</span></td>
+                        <td>${bm.kurir || '-'}</td>
+                        <td><small>${t.keterangan || '-'}</small></td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-success" onclick="goBayarResi('${t.resi}')" title="Input Pembayaran">
+                                <i class="fas fa-money-bill-wave"></i> Bayar
+                            </button>
+                        </td>
+                    </tr>`;
+            }).join('');
+        }
+
+        function goBayarResi(resi) {
+            navigate('pembayaran');
+            document.getElementById('pay-resi').value = resi;
+            onSelectPayResi();
+        }
+
+        // --- 8. MENU PEMBAYARAN COD & DFOD ---
+        function onSelectPayResi() {
+            const resi = document.getElementById('pay-resi').value;
+            const trx = db.transaksi_cod_dfod.find(t => t.resi === resi);
+            const bm = db.barang_masuk.find(b => b.resi === resi);
+
+            if (!trx) {
+                document.getElementById('pay-jenis').value = '';
+                document.getElementById('pay-penerima').value = '';
+                document.getElementById('pay-tagihan-display').value = '';
+                document.getElementById('pay-tagihan-raw').value = 0;
+                return;
+            }
+
+            const sudahBayar = db.pembayaran.filter(p => p.resi === resi).reduce((a, b) => a + Number(b.jumlah), 0);
+            const sisa = Math.max(0, Number(trx.nilai) - sudahBayar);
+
+            document.getElementById('pay-jenis').value = trx.jenis;
+            document.getElementById('pay-penerima').value = bm ? bm.penerima : '-';
+            document.getElementById('pay-tagihan-display').value = `${formatRupiah(trx.nilai)} (Sisa: ${formatRupiah(sisa)})`;
+            document.getElementById('pay-tagihan-raw').value = sisa;
+            document.getElementById('pay-jumlah').value = sisa;
+            checkLunasWarning();
+        }
+
+        function checkLunasWarning() {
+            const sisaTagihan = Number(document.getElementById('pay-tagihan-raw').value || 0);
+            const inputBayar = Number(document.getElementById('pay-jumlah').value || 0);
+            const warnBox = document.getElementById('pay-warning-box');
+            const warnText = document.getElementById('pay-warning-text');
+
+            if (sisaTagihan > 0 && inputBayar < sisaTagihan) {
+                warnBox.classList.remove('d-none');
+                warnText.textContent = `Peringatan: Jumlah pembayaran kurang ${formatRupiah(sisaTagihan - inputBayar)} dari sisa tagihan. Status akan tercatat sebagai "Dalam Proses" (Belum Lunas).`;
+            } else {
+                warnBox.classList.add('d-none');
+            }
+        }
+
+        document.getElementById('form-pembayaran').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const resi = document.getElementById('pay-resi').value;
+            const jumlah = Number(document.getElementById('pay-jumlah').value);
+            const trx = db.transaksi_cod_dfod.find(t => t.resi === resi);
+            if (!trx) return;
+
+            db.pembayaran.unshift({
+                id: Date.now(),
+                tanggal: document.getElementById('pay-tanggal').value,
+                resi: resi,
+                jumlah: jumlah,
+                metode: document.getElementById('pay-metode').value,
+                petugas: document.getElementById('pay-petugas').value.trim(),
+                bukti: document.getElementById('pay-bukti').value.trim(),
+                keterangan: document.getElementById('pay-keterangan').value.trim()
+            });
+
+            // Hitung total terbayar untuk update status COD/DFOD otomatis
+            const totalTerbayar = db.pembayaran.filter(p => p.resi === resi).reduce((a, b) => a + Number(b.jumlah), 0);
+            if (totalTerbayar >= Number(trx.nilai)) {
+                trx.status_bayar = 'Sudah Dibayar';
+            } else if (totalTerbayar > 0) {
+                trx.status_bayar = 'Dalam Proses';
+            }
+
+            saveDB();
+            document.getElementById('form-pembayaran').reset();
+            document.getElementById('pay-tanggal').value = todayStr;
+            document.getElementById('pay-petugas').value = currentUser ? currentUser.nama : '';
+            document.getElementById('pay-warning-box').classList.add('d-none');
+            refreshAllViews();
+            showToast(`Pembayaran sebesar ${formatRupiah(jumlah)} untuk resi ${resi} berhasil dicatat!`);
+        });
+
+        function renderTablePembayaran() {
+            const cash = db.pembayaran.filter(p => p.metode === 'CASH').reduce((a, b) => a + Number(b.jumlah), 0);
+            const transfer = db.pembayaran.filter(p => p.metode === 'TRANSFER').reduce((a, b) => a + Number(b.jumlah), 0);
+            const stor = db.pembayaran.filter(p => p.metode === 'STOR').reduce((a, b) => a + Number(b.jumlah), 0);
+
+            let bayarCod = 0, bayarDfod = 0;
+            db.pembayaran.forEach(p => {
+                const trx = db.transaksi_cod_dfod.find(t => t.resi === p.resi);
+                if (trx && trx.jenis === 'COD') bayarCod += Number(p.jumlah);
+                if (trx && trx.jenis === 'DFOD') bayarDfod += Number(p.jumlah);
+            });
+
+            const totalSemuaTagihan = db.transaksi_cod_dfod.reduce((a, b) => a + Number(b.nilai), 0);
+            const totalSemuaBayar = cash + transfer + stor;
+            const sisaBelumSetor = Math.max(0, totalSemuaTagihan - totalSemuaBayar);
+
+            document.getElementById('pay-rekap-cash').textContent = formatRupiah(cash);
+            document.getElementById('pay-rekap-transfer').textContent = formatRupiah(transfer);
+            document.getElementById('pay-rekap-stor').textContent = formatRupiah(stor);
+            document.getElementById('pay-rekap-cod').textContent = formatRupiah(bayarCod);
+            document.getElementById('pay-rekap-dfod').textContent = formatRupiah(bayarDfod);
+            document.getElementById('pay-rekap-sisa').textContent = formatRupiah(sisaBelumSetor);
+
+            const tbody = document.getElementById('tbody-pembayaran');
+            tbody.innerHTML = db.pembayaran.map(p => {
+                const trx = db.transaksi_cod_dfod.find(t => t.resi === p.resi) || {};
+                const bm = db.barang_masuk.find(b => b.resi === p.resi) || {};
+                const isLunas = trx.status_bayar === 'Sudah Dibayar';
+
+                return `
+                    <tr>
+                        <td>${p.tanggal}</td>
+                        <td class="fw-bold text-danger">${p.resi}</td>
+                        <td><span class="badge bg-dark">${trx.jenis || '-'}</span></td>
+                        <td>${bm.penerima || '-'}</td>
+                        <td>${formatRupiah(trx.nilai || 0)}</td>
+                        <td class="fw-bold text-success">${formatRupiah(p.jumlah)}</td>
+                        <td><span class="badge bg-primary">${p.metode}</span></td>
+                        <td><code>${p.bukti}</code></td>
+                        <td>${p.petugas}</td>
+                        <td>${isLunas ? '<span class="badge bg-success">LUNAS</span>' : '<span class="badge bg-warning text-dark">BELUM LUNAS</span>'}</td>
+                    </tr>`;
+            }).join('');
+        }
+
+        // --- 9. LAPORAN & EXPORT EXCEL / CSV / PDF ---
+        function applyPresetPeriode() {
+            const mode = document.getElementById('lap-periode').value;
+            const elAwal = document.getElementById('lap-tgl-awal');
+            const elAkhir = document.getElementById('lap-tgl-akhir');
+
+            if (mode === 'semua') {
+                elAwal.value = '';
+                elAkhir.value = '';
+            } else if (mode === 'harian') {
+                elAwal.value = todayStr;
+                elAkhir.value = todayStr;
+            } else if (mode === 'mingguan') {
+                const d = new Date();
+                d.setDate(d.getDate() - 7);
+                elAwal.value = d.toISOString().split('T')[0];
+                elAkhir.value = todayStr;
+            } else if (mode === 'bulanan') {
+                const d = new Date();
+                elAwal.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
+                elAkhir.value = todayStr;
+            }
+            generateLaporan();
+        }
+
+        function generateLaporan() {
+            const tglAwal = document.getElementById('lap-tgl-awal').value;
+            const tglAkhir = document.getElementById('lap-tgl-akhir').value;
+            const kurir = document.getElementById('lap-kurir').value;
+            const kat = document.getElementById('lap-kategori').value;
+            const khusus = document.getElementById('lap-filter-khusus').value;
+
+            const rows = db.barang_masuk.map(b => {
+                const p = db.pengiriman.find(x => x.resi === b.resi) || { status: 'Belum Terkirim' };
+                const trx = db.transaksi_cod_dfod.find(x => x.resi === b.resi);
+                const pays = db.pembayaran.filter(x => x.resi === b.resi);
+                const totalBayar = pays.reduce((a, c) => a + Number(c.jumlah), 0);
+                const metodeList = [...new Set(pays.map(x => x.metode))].join(', ') || '-';
+
+                return {
+                    ...b,
+                    status_kirim: p.status,
+                    layanan: trx ? trx.jenis : 'REGULER',
+                    tagihan: trx ? Number(trx.nilai) : 0,
+                    terbayar: totalBayar,
+                    metode_bayar: metodeList
+                };
+            }).filter(r => {
+                if (tglAwal && r.tanggal < tglAwal) return false;
+                if (tglAkhir && r.tanggal > tglAkhir) return false;
+                if (kurir && r.kurir !== kurir) return false;
+                if (kat && r.kategori !== kat) return false;
+                if (khusus) {
+                    if (['Terkirim', 'Belum Terkirim'].includes(khusus) && r.status_kirim !== khusus) return false;
+                    if (['COD', 'DFOD'].includes(khusus) && r.layanan !== khusus) return false;
+                    if (['CASH', 'TRANSFER', 'STOR'].includes(khusus) && !r.metode_bayar.includes(khusus)) return false;
+                }
+                return true;
+            });
+
+            document.getElementById('lap-subtitle').textContent = `Periode: ${tglAwal || 'Awal'} s/d ${tglAkhir || 'Sekarang'} | Dicetak oleh: ${currentUser ? currentUser.nama : '-'}`;
+            document.getElementById('lap-total-paket').textContent = rows.length;
+            document.getElementById('lap-total-tagihan').textContent = formatRupiah(rows.reduce((a, b) => a + b.tagihan, 0));
+            document.getElementById('lap-total-terbayar').textContent = formatRupiah(rows.reduce((a, b) => a + b.terbayar, 0));
+
+            const tbody = document.getElementById('tbody-laporan');
+            tbody.innerHTML = rows.map((r, i) => `
+                <tr>
+                    <td>${i + 1}</td>
+                    <td>${r.tanggal}</td>
+                    <td class="fw-bold">${r.resi}</td>
+                    <td>${r.penerima}</td>
+                    <td>${r.kurir}</td>
+                    <td>${r.kategori}</td>
+                    <td>${r.status_kirim}</td>
+                    <td>${r.layanan}</td>
+                    <td>${formatRupiah(r.tagihan)}</td>
+                    <td>${formatRupiah(r.terbayar)}</td>
+                    <td>${r.metode_bayar}</td>
+                </tr>
+            `).join('');
+        }
+
+        function exportLaporanExcel(ext) {
+            const table = document.getElementById('table-laporan-export');
+            const wb = XLSX.utils.table_to_book(table, { sheet: 'Laporan_Lion_Parcel' });
+            XLSX.writeFile(wb, `Laporan_Lion_Parcel_${todayStr}.${ext}`);
+            showToast(`Laporan berhasil diexport ke format .${ext.toUpperCase()}`);
+        }
+
+        // --- 10. MASTER KURIR, USER & BACKUP DATABASE ---
+        function renderMasterData() {
+            document.getElementById('list-kurir-master').innerHTML = db.kurir.map(k => `
+                <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                    <div><strong>${k.nama}</strong> <span class="text-muted">(${k.wilayah})</span></div>
+                    <button class="btn btn-sm btn-outline-danger py-0" onclick="deleteKurir(${k.id})"><i class="fas fa-times"></i></button>
+                </li>
+            `).join('');
+
+            document.getElementById('tbody-users').innerHTML = db.users.map(u => `
+                <tr>
+                    <td>${u.nama}</td>
+                    <td><code>${u.username}</code></td>
+                    <td><span class="badge bg-danger">${u.role}</span></td>
+                    <td>
+                        ${u.username !== 'admin' ? `<button class="btn btn-sm btn-outline-danger py-0" onclick="deleteUser(${u.id})">Hapus</button>` : '<small class="text-muted">Utama</small>'}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        document.getElementById('form-tambah-kurir').addEventListener('submit', function(e) {
+            e.preventDefault();
+            db.kurir.push({
+                id: Date.now(),
+                nama: document.getElementById('new-kurir-nama').value.trim(),
+                wilayah: document.getElementById('new-kurir-wilayah').value.trim()
+            });
+            saveDB();
+            this.reset();
+            refreshAllViews();
+            showToast('Kurir baru berhasil ditambahkan!');
+        });
+
+        function deleteKurir(id) {
+            db.kurir = db.kurir.filter(k => k.id !== id);
+            saveDB();
+            refreshAllViews();
+        }
+
+        document.getElementById('form-tambah-user').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const uname = document.getElementById('new-user-username').value.trim();
+            if (db.users.some(u => u.username === uname)) {
+                showToast('Username sudah digunakan!', 'danger');
+                return;
+            }
+            db.users.push({
+                id: Date.now(),
+                nama: document.getElementById('new-user-nama').value.trim(),
+                username: uname,
+                password: hashSimple(document.getElementById('new-user-password').value),
+                role: document.getElementById('new-user-role').value
+            });
+            saveDB();
+            this.reset();
+            refreshAllViews();
+            showToast('Pengguna baru berhasil dibuat!');
+        });
+
+        function deleteUser(id) {
+            db.users = db.users.filter(u => u.id !== id);
+            saveDB();
+            refreshAllViews();
+        }
+
+        function backupDatabase() {
+            downloadTextFile(`Backup_LionParcel_${todayStr}.json`, JSON.stringify(db, null, 2));
+            showToast('File backup database berhasil diunduh!');
+        }
+
+        function restoreDatabase(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                try {
+                    const parsed = JSON.parse(evt.target.result);
+                    if (parsed.barang_masuk && parsed.users) {
+                        db = parsed;
+                        saveDB();
+                        refreshAllViews();
+                        showToast('Database berhasil dipulihkan dari file backup!');
+                    } else {
+                        showToast('Format file backup tidak valid!', 'danger');
+                    }
+                } catch {
+                    showToast('Gagal membaca file JSON!', 'danger');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function downloadTextFile(filename, text) {
+            const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = filename;
+            link.click();
+        }
+    </script>
+</body>
+</html>

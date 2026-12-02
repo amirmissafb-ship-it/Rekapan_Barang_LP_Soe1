@@ -1,0 +1,6 @@
+{
+  "name": "Rekapan Lion Parcel",
+  "description": "Sistem Manajemen Barang Masuk, Monitoring Pengiriman, Rekapan COD & DFOD, Pembayaran Setoran, dan Laporan Operasional Lion Parcel.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
