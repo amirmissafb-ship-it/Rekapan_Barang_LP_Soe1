@@ -2,13 +2,15 @@ import React, { useState } from 'react';
 import { Lock, User as UserIcon, ArrowRight, PackageCheck, ShieldCheck } from 'lucide-react';
 import { User } from '../types';
 import { hashSimple } from '../utils/storage';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface LoginScreenProps {
   users: User[];
   onLogin: (user: User) => void;
+  onToast?: (message: string, type?: 'success' | 'danger' | 'info') => void;
 }
 
-export const LoginScreen: React.FC<LoginScreenProps> = ({ users, onLogin }) => {
+export const LoginScreen: React.FC<LoginScreenProps> = ({ users, onLogin, onToast }) => {
   const [username, setUsername] = useState('admin');
   const [password, setPassword] = useState('admin123');
   const [error, setError] = useState('');
@@ -162,6 +164,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ users, onLogin }) => {
                 <div className="text-xs font-bold text-slate-900">Kurir</div>
                 <div className="text-[11px] font-mono text-slate-500 truncate">kurir</div>
               </button>
+            </div>
+
+            <div className="mt-4">
+              <PWAInstallButton variant="login" onToast={onToast} />
             </div>
           </div>
         </div>

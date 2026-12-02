@@ -13,6 +13,7 @@ import {
   PackageCheck,
 } from 'lucide-react';
 import { PageId, User, UserRole } from '../types';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface NavItem {
   id: PageId;
@@ -40,6 +41,7 @@ interface SidebarProps {
   onNavigate: (page: PageId) => void;
   onCloseMobile: () => void;
   onLogout: () => void;
+  onToast: (message: string, type?: 'success' | 'danger' | 'info') => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -50,6 +52,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onNavigate,
   onCloseMobile,
   onLogout,
+  onToast,
 }) => {
   const visibleItems = NAV_ITEMS.filter(
     (item) => !item.roles || item.roles.includes(currentUser.role)
@@ -132,8 +135,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
           })}
         </nav>
 
-        {/* Logout Footer */}
-        <div className="p-4 border-t border-white/10 shrink-0">
+        {/* Install & Logout Footer */}
+        <div className="p-4 border-t border-white/10 shrink-0 space-y-2">
+          <PWAInstallButton variant="sidebar" onToast={onToast} />
           <button
             type="button"
             onClick={onLogout}

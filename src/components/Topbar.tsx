@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Menu, Bell, HandCoins, Truck, CheckCircle2 } from 'lucide-react';
 import { LionParcelDB, PageId, User } from '../types';
 import { formatRupiah } from '../utils/storage';
+import { PWAInstallButton } from './PWAInstallButton';
 
 const PAGE_TITLES: Record<PageId, string> = {
   dashboard: 'Dashboard Utama',
@@ -20,6 +21,7 @@ interface TopbarProps {
   currentUser: User;
   onToggleSidebar: () => void;
   onReminderClick: (type: 'cod' | 'kirim', resi: string) => void;
+  onToast: (message: string, type?: 'success' | 'danger' | 'info') => void;
 }
 
 export const Topbar: React.FC<TopbarProps> = ({
@@ -28,6 +30,7 @@ export const Topbar: React.FC<TopbarProps> = ({
   currentUser,
   onToggleSidebar,
   onReminderClick,
+  onToast,
 }) => {
   const [notifOpen, setNotifOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -75,13 +78,15 @@ export const Topbar: React.FC<TopbarProps> = ({
         </div>
       </div>
 
-      {/* Right: Functional Notification Bell & Role Summary */}
-      <div className="flex items-center gap-4 shrink-0">
-        <div className="hidden md:flex items-center gap-2 text-xs text-slate-500 whitespace-nowrap">
+      {/* Right: Functional Install Button, Notification Bell & Role Summary */}
+      <div className="flex items-center gap-3 shrink-0">
+        <div className="hidden xl:flex items-center gap-2 text-xs text-slate-500 whitespace-nowrap">
           <span className="font-semibold text-slate-800">{currentUser.nama}</span>
           <span aria-hidden="true">·</span>
           <span>{currentUser.role}</span>
         </div>
+
+        <PWAInstallButton variant="topbar" onToast={onToast} />
 
         {/* Notification Bell */}
         <div className="relative" ref={dropdownRef}>

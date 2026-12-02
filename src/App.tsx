@@ -5,6 +5,7 @@ import { loadDB, saveDB } from './utils/storage';
 import { LoginScreen } from './components/LoginScreen';
 import { Sidebar } from './components/Sidebar';
 import { Topbar } from './components/Topbar';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { DashboardPage } from './pages/DashboardPage';
 import { BarangMasukPage } from './pages/BarangMasukPage';
 import { PengirimanPage } from './pages/PengirimanPage';
@@ -108,7 +109,7 @@ export default function App() {
   return (
     <>
       {!currentUser ? (
-        <LoginScreen users={db.users} onLogin={handleLogin} />
+        <LoginScreen users={db.users} onLogin={handleLogin} onToast={showToast} />
       ) : (
         <div className="min-h-screen bg-[#F7F8FA] text-slate-900">
           <Sidebar
@@ -119,6 +120,7 @@ export default function App() {
             onNavigate={handleNavigate}
             onCloseMobile={() => setIsMobileOpen(false)}
             onLogout={handleLogout}
+            onToast={showToast}
           />
 
           <div
@@ -132,6 +134,7 @@ export default function App() {
               currentUser={currentUser}
               onToggleSidebar={handleToggleSidebar}
               onReminderClick={handleReminderClick}
+              onToast={showToast}
             />
 
             <main className="flex-1 p-4 sm:p-6 max-w-[1600px] w-full mx-auto">
@@ -194,6 +197,9 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {/* Offline Indicator */}
+      <OfflineIndicator />
 
       {/* Toast Stack */}
       {toasts.length > 0 && (
